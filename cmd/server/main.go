@@ -30,16 +30,16 @@ func main() {
 
 	// Parse database configuration from environment variables
 	dbConfig := config.DatabaseConfig{
-		Host:               getEnv("DATABASE_HOST", "localhost"),
-		Port:               getEnvAsInt("DATABASE_PORT", 5432),
-		User:               getEnv("DATABASE_USER", "notification_user"),
-		Password:           getEnv("DATABASE_PASSWORD", "notification_password"),
-		DBName:             getEnv("DATABASE_NAME", "notification_db"),
-		MaxConns:           int32(getEnvAsInt("DATABASE_MAX_CONNS", 25)),
-		MinConns:           int32(getEnvAsInt("DATABASE_MIN_CONNS", 5)),
-		MaxConnLifetime:    time.Duration(getEnvAsInt("DATABASE_MAX_CONN_LIFETIME", 3600)) * time.Second,
-		MaxConnIdleTime:    time.Duration(getEnvAsInt("DATABASE_MAX_CONN_IDLE_TIME", 1800)) * time.Second,
-		HealthCheckPeriod:  time.Duration(getEnvAsInt("DATABASE_HEALTH_CHECK_PERIOD", 60)) * time.Second,
+		Host:              getEnv("DATABASE_HOST", "localhost"),
+		Port:              getEnvAsInt("DATABASE_PORT", 5432),
+		User:              getEnv("DATABASE_USER", "notification_user"),
+		Password:          getEnv("DATABASE_PASSWORD", "notification_password"),
+		DBName:            getEnv("DATABASE_NAME", "notification_db"),
+		MaxConns:          int32(getEnvAsInt("DATABASE_MAX_CONNS", 25)),
+		MinConns:          int32(getEnvAsInt("DATABASE_MIN_CONNS", 5)),
+		MaxConnLifetime:   time.Duration(getEnvAsInt("DATABASE_MAX_CONN_LIFETIME", 3600)) * time.Second,
+		MaxConnIdleTime:   time.Duration(getEnvAsInt("DATABASE_MAX_CONN_IDLE_TIME", 1800)) * time.Second,
+		HealthCheckPeriod: time.Duration(getEnvAsInt("DATABASE_HEALTH_CHECK_PERIOD", 60)) * time.Second,
 	}
 
 	// Initialize database connection pool

@@ -9,16 +9,16 @@ import (
 )
 
 type DatabaseConfig struct {
-	Host               string
-	Port               int
-	User               string
-	Password           string
-	DBName             string
-	MaxConns           int32
-	MinConns           int32
-	MaxConnLifetime    time.Duration
-	MaxConnIdleTime    time.Duration
-	HealthCheckPeriod  time.Duration
+	Host              string
+	Port              int
+	User              string
+	Password          string
+	DBName            string
+	MaxConns          int32
+	MinConns          int32
+	MaxConnLifetime   time.Duration
+	MaxConnIdleTime   time.Duration
+	HealthCheckPeriod time.Duration
 }
 
 // NewDatabase creates a new database connection pool with the provided configuration

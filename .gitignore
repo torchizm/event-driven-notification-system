@@ -1,3 +1,63 @@
+# Environment files
 .env
+.env.local
+.env.*.local
+
+# Build artifacts
 tmp/
 bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.html
+coverage.out
+
+# Dependency directories
+vendor/
+
+# Go workspace file
+go.work
+
+# IDE specific files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS specific files
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log
+
+# Air temporary files (hot reload)
+tmp/
+
+# Database data (if running locally without Docker)
+*.db
+*.sqlite
+*.sqlite3
+
+# Compiled Object files
+*.o
+*.a
+*.so
+
+# Profiling data
+*.prof
+*.pprof
+cpu.prof
+mem.prof
+
+# Temporary files
+*.tmp

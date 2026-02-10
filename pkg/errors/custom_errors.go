@@ -8,14 +8,14 @@ import (
 type ErrorType string
 
 const (
-	ErrorTypeNotFound      ErrorType = "NOT_FOUND"
-	ErrorTypeValidation    ErrorType = "VALIDATION"
-	ErrorTypeDatabase      ErrorType = "DATABASE"
-	ErrorTypeConflict      ErrorType = "CONFLICT"
-	ErrorTypeInternal      ErrorType = "INTERNAL"
-	ErrorTypeUnauthorized  ErrorType = "UNAUTHORIZED"
-	ErrorTypeForbidden     ErrorType = "FORBIDDEN"
-	ErrorTypeBadRequest    ErrorType = "BAD_REQUEST"
+	ErrorTypeNotFound     ErrorType = "NOT_FOUND"
+	ErrorTypeValidation   ErrorType = "VALIDATION"
+	ErrorTypeDatabase     ErrorType = "DATABASE"
+	ErrorTypeConflict     ErrorType = "CONFLICT"
+	ErrorTypeInternal     ErrorType = "INTERNAL"
+	ErrorTypeUnauthorized ErrorType = "UNAUTHORIZED"
+	ErrorTypeForbidden    ErrorType = "FORBIDDEN"
+	ErrorTypeBadRequest   ErrorType = "BAD_REQUEST"
 )
 
 // AppError represents a custom application error

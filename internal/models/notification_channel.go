@@ -39,14 +39,14 @@ type CreateNotificationChannelInput struct {
 
 // UpdateNotificationChannelInput represents the input for updating a notification channel
 type UpdateNotificationChannelInput struct {
-	Name            *string          `json:"name,omitempty"`
+	Name            *string           `json:"name,omitempty"`
 	Type            *NotificationType `json:"type,omitempty"`
-	Provider        *string          `json:"provider,omitempty"`
-	Config          JSONB            `json:"config,omitempty"`
-	IsActive        *bool            `json:"is_active,omitempty"`
-	IsDefault       *bool            `json:"is_default,omitempty"`
-	Priority        *int             `json:"priority,omitempty"`
-	RateLimitPerMin *int             `json:"rate_limit_per_min,omitempty"`
-	MaxRetries      *int             `json:"max_retries,omitempty"`
-	RetryDelayMs    *int             `json:"retry_delay_ms,omitempty"`
+	Provider        *string           `json:"provider,omitempty"`
+	Config          JSONB             `json:"config,omitempty"`
+	IsActive        *bool             `json:"is_active,omitempty"`
+	IsDefault       *bool             `json:"is_default,omitempty"`
+	Priority        *int              `json:"priority,omitempty"`
+	RateLimitPerMin *int              `json:"rate_limit_per_min,omitempty"`
+	MaxRetries      *int              `json:"max_retries,omitempty"`
+	RetryDelayMs    *int              `json:"retry_delay_ms,omitempty"`
 }

@@ -26,13 +26,13 @@ type RedisConfig struct {
 
 // RabbitMQConfig holds RabbitMQ connection configuration
 type RabbitMQConfig struct {
-	Host            string
-	Port            int
-	User            string
-	Password        string
-	VHost           string
-	ConnectionName  string
-	Heartbeat       time.Duration
+	Host              string
+	Port              int
+	User              string
+	Password          string
+	VHost             string
+	ConnectionName    string
+	Heartbeat         time.Duration
 	ConnectionTimeout time.Duration
 }
 
