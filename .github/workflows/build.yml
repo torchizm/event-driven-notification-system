@@ -143,9 +143,154 @@ jobs:
       - name: Run Gosec Security Scanner
         uses: securego/gosec@master
         with:
-          args: '-no-fail -fmt sarif -out results.sarif ./...'
+          args: '-no-fail -fmt json -out results.json ./...'
 
-      - name: Upload SARIF file
-        uses: github/codeql-action/upload-sarif@v3
+  migration-tests:
+    name: Test Database Migrations
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: notification_user
+          POSTGRES_PASSWORD: notification_password
+          POSTGRES_DB: notification_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
         with:
-          sarif_file: results.sarif
+          go-version: '1.25.0'
+          cache: true
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run migrations
+        env:
+          DATABASE_HOST: localhost
+          DATABASE_PORT: 5432
+          DATABASE_USER: notification_user
+          DATABASE_PASSWORD: notification_password
+          DATABASE_NAME: notification_db
+        run: go run ./cmd/migrate
+
+      - name: Verify schema - Check tables exist
+        env:
+          PGPASSWORD: notification_password
+        run: |
+          echo "Checking if all required tables exist..."
+
+          # Check notification_channels table
+          psql -h localhost -U notification_user -d notification_db -c "\d notification_channels" || exit 1
+
+          # Check notifications table
+          psql -h localhost -U notification_user -d notification_db -c "\d notifications" || exit 1
+
+          # Check junction table
+          psql -h localhost -U notification_user -d notification_db -c "\d notification_channels_notifications" || exit 1
+
+          echo "✓ All tables exist"
+
+      - name: Verify schema - Check notifications has no channel_id
+        env:
+          PGPASSWORD: notification_password
+        run: |
+          echo "Verifying notifications table schema..."
+
+          # Check that channel_id column does NOT exist
+          if psql -h localhost -U notification_user -d notification_db -c "\d notifications" | grep -q "channel_id"; then
+            echo "❌ FAIL: notifications table should not have channel_id column"
+            exit 1
+          fi
+
+          echo "✓ Notifications table schema is correct (no channel_id)"
+
+      - name: Verify schema - Check junction table structure
+        env:
+          PGPASSWORD: notification_password
+        run: |
+          echo "Verifying junction table schema..."
+
+          # Check recipients column exists and is JSONB
+          if ! psql -h localhost -U notification_user -d notification_db -c "\d notification_channels_notifications" | grep -q "recipients.*jsonb"; then
+            echo "❌ FAIL: junction table missing recipients JSONB column"
+            exit 1
+          fi
+
+          # Check foreign keys exist
+          if ! psql -h localhost -U notification_user -d notification_db -c "\d notification_channels_notifications" | grep -q "notification_id.*notifications"; then
+            echo "❌ FAIL: junction table missing FK to notifications"
+            exit 1
+          fi
+
+          if ! psql -h localhost -U notification_user -d notification_db -c "\d notification_channels_notifications" | grep -q "channel_id.*notification_channels"; then
+            echo "❌ FAIL: junction table missing FK to notification_channels"
+            exit 1
+          fi
+
+          echo "✓ Junction table schema is correct"
+
+      - name: Verify schema - Check indexes exist
+        env:
+          PGPASSWORD: notification_password
+        run: |
+          echo "Verifying indexes exist..."
+
+          # Check key indexes
+          psql -h localhost -U notification_user -d notification_db -c "\di" | grep -q "idx_notifications_status_priority" || exit 1
+          psql -h localhost -U notification_user -d notification_db -c "\di" | grep -q "idx_notifications_external_id" || exit 1
+          psql -h localhost -U notification_user -d notification_db -c "\di" | grep -q "idx_ncn_notification_id" || exit 1
+
+          echo "✓ All indexes exist"
+
+      - name: Test migration rollback
+        env:
+          PGPASSWORD: notification_password
+        run: |
+          echo "Testing migration rollback..."
+
+          # Install golang-migrate CLI
+          curl -L https://github.com/golang-migrate/migrate/releases/download/v4.17.0/migrate.linux-amd64.tar.gz | tar xvz
+          sudo mv migrate /usr/local/bin/
+
+          # Rollback last migration
+          migrate -path ./migrations -database "pgx5://notification_user:notification_password@localhost:5432/notification_db?sslmode=disable" down 1
+
+          # Verify junction table is gone
+          if psql -h localhost -U notification_user -d notification_db -c "\d notification_channels_notifications" 2>&1 | grep -q "Did not find"; then
+            echo "✓ Rollback successful - junction table removed"
+          else
+            echo "❌ FAIL: Junction table still exists after rollback"
+            exit 1
+          fi
+
+          # Migrate back up
+          migrate -path ./migrations -database "pgx5://notification_user:notification_password@localhost:5432/notification_db?sslmode=disable" up
+
+          echo "✓ Migration rollback test passed"
+
+      - name: Summary
+        run: |
+          echo ""
+          echo "════════════════════════════════════════════════════════"
+          echo "✓ All migration tests passed!"
+          echo "════════════════════════════════════════════════════════"
+          echo "  ✓ All tables created successfully"
+          echo "  ✓ Schema structure is correct"
+          echo "  ✓ No channel_id in notifications table"
+          echo "  ✓ Junction table has proper FKs and recipients JSONB"
+          echo "  ✓ All indexes created"
+          echo "  ✓ Migration rollback works correctly"
+          echo "════════════════════════════════════════════════════════"
