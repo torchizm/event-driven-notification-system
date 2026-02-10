@@ -32,13 +32,13 @@ func (nt NotificationType) Valid() bool {
 type NotificationStatus string
 
 const (
-	NotificationStatusPending   NotificationStatus = "pending"
-	NotificationStatusQueued    NotificationStatus = "queued"
-	NotificationStatusSending   NotificationStatus = "sending"
-	NotificationStatusSent      NotificationStatus = "sent"
-	NotificationStatusFailed    NotificationStatus = "failed"
-	NotificationStatusRetrying  NotificationStatus = "retrying"
-	NotificationStatusCanceled  NotificationStatus = "canceled"
+	NotificationStatusPending  NotificationStatus = "pending"
+	NotificationStatusQueued   NotificationStatus = "queued"
+	NotificationStatusSending  NotificationStatus = "sending"
+	NotificationStatusSent     NotificationStatus = "sent"
+	NotificationStatusFailed   NotificationStatus = "failed"
+	NotificationStatusRetrying NotificationStatus = "retrying"
+	NotificationStatusCanceled NotificationStatus = "canceled"
 )
 
 // Valid checks if the notification status is valid
