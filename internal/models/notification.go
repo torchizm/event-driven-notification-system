@@ -32,21 +32,23 @@ func (nt NotificationType) Valid() bool {
 type NotificationStatus string
 
 const (
-	NotificationStatusPending  NotificationStatus = "pending"
-	NotificationStatusQueued   NotificationStatus = "queued"
-	NotificationStatusSending  NotificationStatus = "sending"
-	NotificationStatusSent     NotificationStatus = "sent"
-	NotificationStatusFailed   NotificationStatus = "failed"
-	NotificationStatusRetrying NotificationStatus = "retrying"
-	NotificationStatusCanceled NotificationStatus = "canceled"
+	NotificationStatusPending      NotificationStatus = "pending"
+	NotificationStatusQueued       NotificationStatus = "queued"
+	NotificationStatusProcessing   NotificationStatus = "processing"
+	NotificationStatusSending      NotificationStatus = "sending"
+	NotificationStatusSent         NotificationStatus = "sent"
+	NotificationStatusPartiallySent NotificationStatus = "partially_sent"
+	NotificationStatusFailed       NotificationStatus = "failed"
+	NotificationStatusRetrying     NotificationStatus = "retrying"
+	NotificationStatusCanceled     NotificationStatus = "canceled"
 )
 
 // Valid checks if the notification status is valid
 func (ns NotificationStatus) Valid() bool {
 	switch ns {
-	case NotificationStatusPending, NotificationStatusQueued, NotificationStatusSending,
-		NotificationStatusSent, NotificationStatusFailed, NotificationStatusRetrying,
-		NotificationStatusCanceled:
+	case NotificationStatusPending, NotificationStatusQueued, NotificationStatusProcessing,
+		NotificationStatusSending, NotificationStatusSent, NotificationStatusPartiallySent,
+		NotificationStatusFailed, NotificationStatusRetrying, NotificationStatusCanceled:
 		return true
 	}
 	return false
@@ -98,7 +100,6 @@ func (j *JSONB) Scan(value interface{}) error {
 type Notification struct {
 	ID           uuid.UUID            `json:"id"`
 	UserID       string               `json:"user_id"`
-	ChannelID    uuid.UUID            `json:"channel_id"`
 	Type         NotificationType     `json:"type"`
 	Subject      string               `json:"subject"`
 	Body         string               `json:"body"`
@@ -114,19 +115,26 @@ type Notification struct {
 	ExternalID   string               `json:"external_id,omitempty"`
 	CreatedAt    time.Time            `json:"created_at"`
 	UpdatedAt    time.Time            `json:"updated_at"`
+	Channels     []NotificationChannel `json:"channels,omitempty"` // Loaded from junction table
+}
+
+// NotificationChannelInput represents the input for adding a channel to a notification
+type NotificationChannelInput struct {
+	ChannelID  uuid.UUID `json:"channel_id" validate:"required"`
+	Recipients JSONB     `json:"recipients" validate:"required"`
 }
 
 // CreateNotificationInput represents the input for creating a new notification
 type CreateNotificationInput struct {
-	UserID      string               `json:"user_id" validate:"required"`
-	ChannelID   uuid.UUID            `json:"channel_id" validate:"required"`
-	Type        NotificationType     `json:"type" validate:"required"`
-	Subject     string               `json:"subject" validate:"required"`
-	Body        string               `json:"body" validate:"required"`
-	Metadata    JSONB                `json:"metadata,omitempty"`
-	Priority    NotificationPriority `json:"priority"`
-	ScheduledAt *time.Time           `json:"scheduled_at,omitempty"`
-	MaxRetries  int                  `json:"max_retries"`
+	UserID      string                      `json:"user_id" validate:"required"`
+	Type        NotificationType            `json:"type" validate:"required"`
+	Subject     string                      `json:"subject" validate:"required"`
+	Body        string                      `json:"body" validate:"required"`
+	Metadata    JSONB                       `json:"metadata,omitempty"`
+	Priority    NotificationPriority        `json:"priority"`
+	ScheduledAt *time.Time                  `json:"scheduled_at,omitempty"`
+	MaxRetries  int                         `json:"max_retries"`
+	Channels    []NotificationChannelInput  `json:"channels" validate:"required,min=1"`
 }
 
 // UpdateNotificationStatusInput represents the input for updating notification status

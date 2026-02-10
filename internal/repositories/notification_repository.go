@@ -44,10 +44,10 @@ func (r *notificationRepository) Create(ctx context.Context, input models.Create
 
 	query := `
 		INSERT INTO notifications (
-			user_id, channel_id, type, subject, body, metadata,
+			user_id, type, subject, body, metadata,
 			status, priority, scheduled_at, max_retries
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-		RETURNING id, user_id, channel_id, type, subject, body, metadata,
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		RETURNING id, user_id, type, subject, body, metadata,
 			status, priority, scheduled_at, sent_at, failed_at,
 			retry_count, max_retries, error_message, external_id,
 			created_at, updated_at
@@ -58,7 +58,6 @@ func (r *notificationRepository) Create(ctx context.Context, input models.Create
 		ctx,
 		query,
 		input.UserID,
-		input.ChannelID,
 		input.Type,
 		input.Subject,
 		input.Body,
@@ -70,7 +69,6 @@ func (r *notificationRepository) Create(ctx context.Context, input models.Create
 	).Scan(
 		&notification.ID,
 		&notification.UserID,
-		&notification.ChannelID,
 		&notification.Type,
 		&notification.Subject,
 		&notification.Body,
@@ -98,7 +96,7 @@ func (r *notificationRepository) Create(ctx context.Context, input models.Create
 // GetByID retrieves a notification by its ID
 func (r *notificationRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Notification, error) {
 	query := `
-		SELECT id, user_id, channel_id, type, subject, body, metadata,
+		SELECT id, user_id, type, subject, body, metadata,
 			status, priority, scheduled_at, sent_at, failed_at,
 			retry_count, max_retries, error_message, external_id,
 			created_at, updated_at
@@ -110,7 +108,6 @@ func (r *notificationRepository) GetByID(ctx context.Context, id uuid.UUID) (*mo
 	err := r.db.QueryRow(ctx, query, id).Scan(
 		&notification.ID,
 		&notification.UserID,
-		&notification.ChannelID,
 		&notification.Type,
 		&notification.Subject,
 		&notification.Body,
@@ -141,7 +138,7 @@ func (r *notificationRepository) GetByID(ctx context.Context, id uuid.UUID) (*mo
 // GetByUserID retrieves notifications for a specific user with pagination
 func (r *notificationRepository) GetByUserID(ctx context.Context, userID string, limit, offset int) ([]*models.Notification, error) {
 	query := `
-		SELECT id, user_id, channel_id, type, subject, body, metadata,
+		SELECT id, user_id, type, subject, body, metadata,
 			status, priority, scheduled_at, sent_at, failed_at,
 			retry_count, max_retries, error_message, external_id,
 			created_at, updated_at
@@ -163,7 +160,6 @@ func (r *notificationRepository) GetByUserID(ctx context.Context, userID string,
 		err := rows.Scan(
 			&notification.ID,
 			&notification.UserID,
-			&notification.ChannelID,
 			&notification.Type,
 			&notification.Subject,
 			&notification.Body,
@@ -241,7 +237,7 @@ func (r *notificationRepository) IncrementRetryCount(ctx context.Context, id uui
 // GetPendingNotifications retrieves pending notifications ordered by priority and creation time
 func (r *notificationRepository) GetPendingNotifications(ctx context.Context, limit int) ([]*models.Notification, error) {
 	query := `
-		SELECT id, user_id, channel_id, type, subject, body, metadata,
+		SELECT id, user_id, type, subject, body, metadata,
 			status, priority, scheduled_at, sent_at, failed_at,
 			retry_count, max_retries, error_message, external_id,
 			created_at, updated_at
@@ -271,7 +267,6 @@ func (r *notificationRepository) GetPendingNotifications(ctx context.Context, li
 		err := rows.Scan(
 			&notification.ID,
 			&notification.UserID,
-			&notification.ChannelID,
 			&notification.Type,
 			&notification.Subject,
 			&notification.Body,
@@ -304,7 +299,7 @@ func (r *notificationRepository) GetPendingNotifications(ctx context.Context, li
 // GetScheduledNotifications retrieves scheduled notifications that are ready to be sent
 func (r *notificationRepository) GetScheduledNotifications(ctx context.Context, limit int) ([]*models.Notification, error) {
 	query := `
-		SELECT id, user_id, channel_id, type, subject, body, metadata,
+		SELECT id, user_id, type, subject, body, metadata,
 			status, priority, scheduled_at, sent_at, failed_at,
 			retry_count, max_retries, error_message, external_id,
 			created_at, updated_at
@@ -328,7 +323,6 @@ func (r *notificationRepository) GetScheduledNotifications(ctx context.Context, 
 		err := rows.Scan(
 			&notification.ID,
 			&notification.UserID,
-			&notification.ChannelID,
 			&notification.Type,
 			&notification.Subject,
 			&notification.Body,

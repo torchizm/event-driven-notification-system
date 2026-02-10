@@ -1,19 +1,21 @@
-.PHONY: help lint fmt vet build test clean docker-up docker-down run
+.PHONY: help lint fmt vet build test clean docker-up docker-down run migrate-check migrate-up
 
 # Default target
 help:
 	@echo "Available targets:"
-	@echo "  make lint          - Run golangci-lint"
-	@echo "  make fmt           - Format Go code"
-	@echo "  make vet           - Run go vet"
-	@echo "  make build         - Build the application"
-	@echo "  make test          - Run tests"
-	@echo "  make test-coverage - Run tests with coverage"
-	@echo "  make clean         - Remove build artifacts"
-	@echo "  make docker-up     - Start Docker services"
-	@echo "  make docker-down   - Stop Docker services"
-	@echo "  make run           - Run the application"
-	@echo "  make ci            - Run all CI checks (lint, vet, test, build)"
+	@echo "  make lint           - Run golangci-lint"
+	@echo "  make fmt            - Format Go code"
+	@echo "  make vet            - Run go vet"
+	@echo "  make build          - Build the application"
+	@echo "  make test           - Run tests"
+	@echo "  make test-coverage  - Run tests with coverage"
+	@echo "  make clean          - Remove build artifacts"
+	@echo "  make docker-up      - Start Docker services"
+	@echo "  make docker-down    - Stop Docker services"
+	@echo "  make run            - Run the application"
+	@echo "  make migrate-check  - Check migration status without applying"
+	@echo "  make migrate-up     - Run pending database migrations"
+	@echo "  make ci             - Run all CI checks (lint, vet, test, build)"
 
 # Linting
 lint:
@@ -65,6 +67,15 @@ docker-down:
 run: docker-up
 	@echo "Running application..."
 	go run ./cmd/server
+
+# Database migrations
+migrate-check:
+	@echo "Checking migration status..."
+	go run ./cmd/migrate -check
+
+migrate-up: docker-up
+	@echo "Running database migrations..."
+	go run ./cmd/migrate
 
 # CI - Run all checks
 ci: fmt vet lint test build

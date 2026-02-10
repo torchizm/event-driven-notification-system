@@ -1,24 +1,36 @@
 package handlers
 
 import (
+	"log"
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 
 	"torchizm/event-driven-notification-system/internal/models"
+	"torchizm/event-driven-notification-system/internal/queue"
 	"torchizm/event-driven-notification-system/internal/repositories"
 	customerrors "torchizm/event-driven-notification-system/pkg/errors"
 )
 
 // NotificationHandler handles notification-related HTTP requests
 type NotificationHandler struct {
-	repo repositories.NotificationRepository
+	repo           repositories.NotificationRepository
+	channelNcnRepo repositories.NotificationChannelNotificationRepository
+	producer       *queue.Producer
 }
 
 // NewNotificationHandler creates a new notification handler
-func NewNotificationHandler(repo repositories.NotificationRepository) *NotificationHandler {
-	return &NotificationHandler{repo: repo}
+func NewNotificationHandler(
+	repo repositories.NotificationRepository,
+	channelNcnRepo repositories.NotificationChannelNotificationRepository,
+	producer *queue.Producer,
+) *NotificationHandler {
+	return &NotificationHandler{
+		repo:           repo,
+		channelNcnRepo: channelNcnRepo,
+		producer:       producer,
+	}
 }
 
 // CreateNotification handles POST /api/notifications
@@ -31,9 +43,16 @@ func (h *NotificationHandler) CreateNotification(c fiber.Ctx) error {
 	}
 
 	// Validate required fields
-	if input.UserID == "" || input.ChannelID == uuid.Nil || input.Type == "" || input.Subject == "" || input.Body == "" {
+	if input.UserID == "" || input.Type == "" || input.Subject == "" || input.Body == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Missing required fields",
+			"error": "Missing required fields: user_id, type, subject, body",
+		})
+	}
+
+	// Validate at least one channel is provided
+	if len(input.Channels) == 0 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "At least one channel must be provided",
 		})
 	}
 
@@ -44,6 +63,7 @@ func (h *NotificationHandler) CreateNotification(c fiber.Ctx) error {
 		})
 	}
 
+	// Create the notification record
 	notification, err := h.repo.Create(c.Context(), input)
 	if err != nil {
 		if appErr, ok := err.(*customerrors.AppError); ok {
@@ -63,6 +83,38 @@ func (h *NotificationHandler) CreateNotification(c fiber.Ctx) error {
 		})
 	}
 
+	// Create junction records for each channel
+	for _, channelInput := range input.Channels {
+		junctionInput := models.CreateNotificationChannelNotificationInput{
+			NotificationID: notification.ID,
+			ChannelID:      channelInput.ChannelID,
+			Recipients:     channelInput.Recipients,
+		}
+
+		_, err := h.channelNcnRepo.Create(c.Context(), junctionInput)
+		if err != nil {
+			log.Printf("[Handler] ERROR: Failed to create junction record for channel %s: %v",
+				channelInput.ChannelID, err)
+			// Continue with other channels even if one fails
+			// TODO: Consider rolling back the notification creation in production
+		}
+	}
+
+	// Publish notification to RabbitMQ queue for asynchronous processing
+	err = h.producer.PublishNotification(c.Context(), notification.ID, notification.Priority)
+	if err != nil {
+		log.Printf("[Handler] ERROR: Failed to publish notification %s to queue: %v",
+			notification.ID, err)
+		// Return error since the notification won't be processed
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to queue notification for processing",
+		})
+	}
+
+	log.Printf("[Handler] Created notification %s with %d channels and published to queue",
+		notification.ID, len(input.Channels))
+
+	// Return 201 Created immediately (processing happens asynchronously)
 	return c.Status(fiber.StatusCreated).JSON(notification)
 }
 

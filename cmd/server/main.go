@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"os/signal"
 	"strconv"
+	"syscall"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -13,7 +15,9 @@ import (
 
 	"torchizm/event-driven-notification-system/internal/config"
 	"torchizm/event-driven-notification-system/internal/handlers"
+	"torchizm/event-driven-notification-system/internal/queue"
 	"torchizm/event-driven-notification-system/internal/repositories"
+	"torchizm/event-driven-notification-system/internal/services"
 	customerrors "torchizm/event-driven-notification-system/pkg/errors"
 	"torchizm/event-driven-notification-system/routes"
 )
@@ -73,7 +77,7 @@ func main() {
 
 	// Run migrations if enabled
 	if getEnvAsBool("RUN_MIGRATIONS", true) {
-		log.Println("Running database migrations...")
+		log.Println("Checking database migrations...")
 		migrationsPath := getEnv("MIGRATIONS_PATH", "./migrations")
 		databaseURL := fmt.Sprintf(
 			"pgx5://%s:%s@%s:%d/%s?sslmode=disable",
@@ -84,18 +88,88 @@ func main() {
 			dbConfig.DBName,
 		)
 
-		if err := config.RunMigrations(databaseURL, migrationsPath); err != nil {
+		migrationInfo, err := config.RunMigrations(databaseURL, migrationsPath)
+		if err != nil {
 			log.Fatalf("Failed to run migrations: %v", err)
 		}
-		log.Println("Database migrations completed")
+
+		if migrationInfo.Applied {
+			log.Printf("Database migrations completed successfully")
+		}
+
+		if migrationInfo.Dirty {
+			log.Printf("WARNING: Database schema is in a dirty state - manual intervention may be required")
+		}
 	}
 
 	// Initialize repositories
 	notificationRepo := repositories.NewNotificationRepository(db)
 	channelRepo := repositories.NewNotificationChannelRepository(db)
+	channelNcnRepo := repositories.NewNotificationChannelNotificationRepository(db)
+
+	// Initialize sender factory and register senders
+	senderFactory := services.NewSenderFactory()
+
+	// Register SMS sender
+	smsSender := services.NewSMSSender(nil) // TODO: Pass Twilio config when implementing
+	senderFactory.Register(smsSender)
+
+	// Register Email sender
+	emailSender := services.NewEmailSender(nil) // TODO: Pass SMTP config when implementing
+	senderFactory.Register(emailSender)
+
+	// Register Webhook sender
+	webhookSender := services.NewWebhookSender(nil)
+	senderFactory.Register(webhookSender)
+
+	log.Printf("Registered %d notification senders (SMS, Email, Webhook)", 3)
+
+	// Initialize RabbitMQ producer
+	producerConfig := queue.ProducerConfig{
+		Connection:   rabbitMQConn,
+		ExchangeName: getEnv("RABBITMQ_EXCHANGE_NAME", "notifications.topic"),
+		QueueName:    getEnv("RABBITMQ_QUEUE_NAME", "notifications"),
+		RoutingKey:   getEnv("RABBITMQ_ROUTING_KEY", "notification.created"),
+	}
+	producer, err := queue.NewProducer(producerConfig)
+	if err != nil {
+		log.Fatalf("Failed to initialize RabbitMQ producer: %v", err)
+	}
+	defer producer.Close()
+	log.Println("RabbitMQ producer initialized")
+
+	// Initialize RabbitMQ consumer
+	consumerConfig := queue.ConsumerConfig{
+		Connection:       rabbitMQConn,
+		QueueName:        getEnv("RABBITMQ_QUEUE_NAME", "notifications"),
+		Prefetch:         getEnvAsInt("RABBITMQ_CONSUMER_PREFETCH", 1),
+		NotificationRepo: notificationRepo,
+		ChannelNcnRepo:   channelNcnRepo,
+		SenderFactory:    senderFactory,
+	}
+	consumer, err := queue.NewConsumer(consumerConfig)
+	if err != nil {
+		log.Fatalf("Failed to initialize RabbitMQ consumer: %v", err)
+	}
+	defer consumer.Close()
+	log.Println("RabbitMQ consumer initialized")
+
+	// Start consumer in background with cancellable context
+	consumerCtx, consumerCancel := context.WithCancel(ctx)
+	defer consumerCancel()
+
+	go func() {
+		log.Println("Starting RabbitMQ consumer...")
+		if err := consumer.Start(consumerCtx); err != nil {
+			if err != context.Canceled {
+				log.Printf("Consumer error: %v", err)
+			}
+		}
+		log.Println("RabbitMQ consumer stopped")
+	}()
 
 	// Initialize handlers
-	notificationHandler := handlers.NewNotificationHandler(notificationRepo)
+	notificationHandler := handlers.NewNotificationHandler(notificationRepo, channelNcnRepo, producer)
 	channelHandler := handlers.NewNotificationChannelHandler(channelRepo)
 
 	// Initialize Fiber app with custom error handler
@@ -146,11 +220,35 @@ func main() {
 	// Setup API routes
 	routes.SetupRoutes(app, notificationHandler, channelHandler)
 
-	// Start server
+	// Setup graceful shutdown
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+
+	// Start server in goroutine
 	port := getEnv("PORT", "3000")
 	address := fmt.Sprintf("0.0.0.0:%s", port)
 	log.Printf("Server starting on %s", address)
-	log.Fatal(app.Listen(address))
+
+	go func() {
+		if err := app.Listen(address); err != nil {
+			log.Fatalf("Server error: %v", err)
+		}
+	}()
+
+	// Wait for interrupt signal
+	<-quit
+	log.Println("Shutting down gracefully...")
+
+	// Cancel consumer context first
+	consumerCancel()
+	time.Sleep(2 * time.Second) // Give consumer time to finish current message
+
+	// Shutdown Fiber app
+	if err := app.Shutdown(); err != nil {
+		log.Printf("Server shutdown error: %v", err)
+	}
+
+	log.Println("Server stopped")
 }
 
 // customErrorHandler handles Fiber errors and converts AppErrors to appropriate responses

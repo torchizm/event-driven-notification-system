@@ -1,13 +1,12 @@
--- Create notifications table
+-- Create notifications table (many-to-many with channels via junction table)
 CREATE TABLE IF NOT EXISTS notifications (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id VARCHAR(255) NOT NULL,
-    channel_id UUID NOT NULL REFERENCES notification_channels(id) ON DELETE RESTRICT,
     type VARCHAR(50) NOT NULL CHECK (type IN ('email', 'sms', 'push', 'webhook')),
     subject VARCHAR(500) NOT NULL,
     body TEXT NOT NULL,
     metadata JSONB DEFAULT '{}',
-    status VARCHAR(50) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'queued', 'sending', 'sent', 'failed', 'retrying', 'canceled')),
+    status VARCHAR(50) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'queued', 'processing', 'sending', 'sent', 'partially_sent', 'failed', 'retrying', 'canceled')),
     priority VARCHAR(50) NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high', 'critical')),
     scheduled_at TIMESTAMP,
     sent_at TIMESTAMP,
