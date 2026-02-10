@@ -36,7 +36,7 @@ type NotificationChannelNotification struct {
 	Status         ChannelStatus `json:"status"`
 	SentAt         *time.Time    `json:"sent_at,omitempty"`
 	FailedAt       *time.Time    `json:"failed_at,omitempty"`
-	ErrorMessage   string        `json:"error_message,omitempty"`
+	ErrorMessage   *string       `json:"error_message,omitempty"`
 	RetryCount     int           `json:"retry_count"`
 	CreatedAt      time.Time     `json:"created_at"`
 	UpdatedAt      time.Time     `json:"updated_at"`
@@ -55,5 +55,5 @@ type CreateNotificationChannelNotificationInput struct {
 // UpdateChannelStatusInput represents the input for updating channel-specific status
 type UpdateChannelStatusInput struct {
 	Status       ChannelStatus `json:"status" validate:"required"`
-	ErrorMessage string        `json:"error_message,omitempty"`
+	ErrorMessage *string       `json:"error_message,omitempty"`
 }

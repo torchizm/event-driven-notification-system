@@ -189,9 +189,10 @@ func (c *Consumer) processChannel(ctx context.Context, notification *models.Noti
 	sender, err := c.senderFactory.GetSender(channelNotif.Channel.Type)
 	if err != nil {
 		// Update channel status to 'failed'
+		errMsg := err.Error()
 		c.channelNcnRepo.UpdateStatus(ctx, channelNotif.ID, models.UpdateChannelStatusInput{
 			Status:       models.ChannelStatusFailed,
-			ErrorMessage: err.Error(),
+			ErrorMessage: &errMsg,
 		})
 		return fmt.Errorf("no sender for channel type %s: %w", channelNotif.Channel.Type, err)
 	}
@@ -199,9 +200,10 @@ func (c *Consumer) processChannel(ctx context.Context, notification *models.Noti
 	// Validate recipients
 	if err := sender.ValidateRecipients(channelNotif.Recipients); err != nil {
 		// Update channel status to 'failed'
+		errMsg := fmt.Sprintf("invalid recipients: %v", err)
 		c.channelNcnRepo.UpdateStatus(ctx, channelNotif.ID, models.UpdateChannelStatusInput{
 			Status:       models.ChannelStatusFailed,
-			ErrorMessage: fmt.Sprintf("invalid recipients: %v", err),
+			ErrorMessage: &errMsg,
 		})
 		return fmt.Errorf("invalid recipients: %w", err)
 	}
@@ -209,9 +211,10 @@ func (c *Consumer) processChannel(ctx context.Context, notification *models.Noti
 	// Send the notification
 	if err := sender.Send(ctx, notification, channelNotif.Recipients); err != nil {
 		// Update channel status to 'failed'
+		errMsg := err.Error()
 		c.channelNcnRepo.UpdateStatus(ctx, channelNotif.ID, models.UpdateChannelStatusInput{
 			Status:       models.ChannelStatusFailed,
-			ErrorMessage: err.Error(),
+			ErrorMessage: &errMsg,
 		})
 		c.channelNcnRepo.IncrementRetryCount(ctx, channelNotif.ID)
 		return fmt.Errorf("failed to send: %w", err)
