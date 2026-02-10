@@ -1,12 +1,107 @@
 version: "3.8"
+
 services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:17-alpine
+    container_name: notification_postgres
+    environment:
+      POSTGRES_USER: notification_user
+      POSTGRES_PASSWORD: notification_password
+      POSTGRES_DB: notification_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification_user -d notification_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - notification_network
+
+  # Redis (for caching and pub/sub)
+  redis:
+    image: redis:7-alpine
+    container_name: notification_redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - notification_network
+
+  # RabbitMQ (for message queuing)
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: notification_rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: notification_user
+      RABBITMQ_DEFAULT_PASS: notification_password
+    ports:
+      - "5673:5672"   # AMQP port
+      - "15673:15672" # Management UI
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - notification_network
+
+  # Web Application
   web:
     build:
       context: .
-      # Correct the path to your Dockerfile
       dockerfile: Dockerfile
+    container_name: notification_web
     ports:
-      - 8080:3000
-    # Important to bind/mount your codebase dir to /app dir for live reload
+      - "8080:3000"
     volumes:
       - ./:/app
+    environment:
+      PORT: "3000"
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      DATABASE_USER: notification_user
+      DATABASE_PASSWORD: notification_password
+      DATABASE_NAME: notification_db
+      DATABASE_MAX_CONNS: "25"
+      DATABASE_MIN_CONNS: "5"
+      DATABASE_MAX_CONN_LIFETIME: "3600"
+      DATABASE_MAX_CONN_IDLE_TIME: "1800"
+      DATABASE_HEALTH_CHECK_PERIOD: "60"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: notification_user
+      RABBITMQ_PASSWORD: notification_password
+      MIGRATIONS_PATH: ./migrations
+      RUN_MIGRATIONS: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - notification_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+
+networks:
+  notification_network:
+    driver: bridge
