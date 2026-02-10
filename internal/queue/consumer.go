@@ -1,0 +1,254 @@
+package queue
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+
+	amqp "github.com/rabbitmq/amqp091-go"
+
+	"torchizm/event-driven-notification-system/internal/models"
+	"torchizm/event-driven-notification-system/internal/repositories"
+	"torchizm/event-driven-notification-system/internal/services"
+)
+
+// Consumer handles consuming and processing notification messages from RabbitMQ
+type Consumer struct {
+	conn          *amqp.Connection
+	channel       *amqp.Channel
+	queueName     string
+	notifRepo     repositories.NotificationRepository
+	channelNcnRepo repositories.NotificationChannelNotificationRepository
+	senderFactory *services.SenderFactory
+}
+
+// ConsumerConfig holds the configuration for the consumer
+type ConsumerConfig struct {
+	Connection         *amqp.Connection
+	QueueName          string
+	Prefetch           int
+	NotificationRepo   repositories.NotificationRepository
+	ChannelNcnRepo     repositories.NotificationChannelNotificationRepository
+	SenderFactory      *services.SenderFactory
+}
+
+// NewConsumer creates a new RabbitMQ consumer
+func NewConsumer(config ConsumerConfig) (*Consumer, error) {
+	// Create a channel
+	channel, err := config.Connection.Channel()
+	if err != nil {
+		return nil, fmt.Errorf("failed to open channel: %w", err)
+	}
+
+	// Set QoS (prefetch count)
+	err = channel.Qos(
+		config.Prefetch, // prefetch count
+		0,               // prefetch size
+		false,           // global
+	)
+	if err != nil {
+		channel.Close()
+		return nil, fmt.Errorf("failed to set QoS: %w", err)
+	}
+
+	consumer := &Consumer{
+		conn:           config.Connection,
+		channel:        channel,
+		queueName:      config.QueueName,
+		notifRepo:      config.NotificationRepo,
+		channelNcnRepo: config.ChannelNcnRepo,
+		senderFactory:  config.SenderFactory,
+	}
+
+	log.Printf("[Consumer] Initialized: queue=%s, prefetch=%d", config.QueueName, config.Prefetch)
+
+	return consumer, nil
+}
+
+// Start begins consuming messages from the queue
+func (c *Consumer) Start(ctx context.Context) error {
+	msgs, err := c.channel.Consume(
+		c.queueName, // queue
+		"",          // consumer tag
+		false,       // auto-ack (manual acknowledgment)
+		false,       // exclusive
+		false,       // no-local
+		false,       // no-wait
+		nil,         // args
+	)
+	if err != nil {
+		return fmt.Errorf("failed to start consuming: %w", err)
+	}
+
+	log.Printf("[Consumer] Started consuming from queue: %s", c.queueName)
+
+	// Process messages in a loop
+	for {
+		select {
+		case <-ctx.Done():
+			log.Printf("[Consumer] Context cancelled, stopping consumer")
+			return ctx.Err()
+
+		case msg, ok := <-msgs:
+			if !ok {
+				log.Printf("[Consumer] Channel closed, stopping consumer")
+				return fmt.Errorf("consumer channel closed")
+			}
+
+			// Process the message
+			if err := c.processMessage(ctx, msg); err != nil {
+				log.Printf("[Consumer] ERROR processing message: %v", err)
+				// NACK the message with requeue
+				msg.Nack(false, true)
+			} else {
+				// ACK the message
+				msg.Ack(false)
+			}
+		}
+	}
+}
+
+// processMessage processes a single notification message
+func (c *Consumer) processMessage(ctx context.Context, msg amqp.Delivery) error {
+	var message NotificationMessage
+	if err := json.Unmarshal(msg.Body, &message); err != nil {
+		return fmt.Errorf("failed to unmarshal message: %w", err)
+	}
+
+	log.Printf("[Consumer] Processing notification: %s (priority: %d)", message.NotificationID, message.Priority)
+
+	// Fetch notification from database
+	notification, err := c.notifRepo.GetByID(ctx, message.NotificationID)
+	if err != nil {
+		return fmt.Errorf("failed to fetch notification: %w", err)
+	}
+
+	// Update notification status to 'processing'
+	err = c.notifRepo.UpdateStatus(ctx, notification.ID, models.UpdateNotificationStatusInput{
+		Status: models.NotificationStatusProcessing,
+	})
+	if err != nil {
+		log.Printf("[Consumer] WARNING: failed to update status to processing: %v", err)
+	}
+
+	// Fetch all pending channels for this notification
+	channelNotifications, err := c.channelNcnRepo.GetPendingByNotificationID(ctx, notification.ID)
+	if err != nil {
+		return fmt.Errorf("failed to fetch notification channels: %w", err)
+	}
+
+	if len(channelNotifications) == 0 {
+		log.Printf("[Consumer] No pending channels for notification %s, marking as sent", notification.ID)
+		c.notifRepo.UpdateStatus(ctx, notification.ID, models.UpdateNotificationStatusInput{
+			Status: models.NotificationStatusSent,
+		})
+		return nil
+	}
+
+	// Process each channel
+	successCount := 0
+	failCount := 0
+
+	for _, channelNotif := range channelNotifications {
+		if err := c.processChannel(ctx, notification, channelNotif); err != nil {
+			log.Printf("[Consumer] Failed to send via channel %s: %v", channelNotif.Channel.Name, err)
+			failCount++
+		} else {
+			log.Printf("[Consumer] Successfully sent via channel %s", channelNotif.Channel.Name)
+			successCount++
+		}
+	}
+
+	// Aggregate results and update overall notification status
+	finalStatus := c.aggregateStatus(successCount, failCount)
+	log.Printf("[Consumer] Notification %s processed: %d success, %d failed. Final status: %s",
+		notification.ID, successCount, failCount, finalStatus)
+
+	err = c.notifRepo.UpdateStatus(ctx, notification.ID, models.UpdateNotificationStatusInput{
+		Status: finalStatus,
+	})
+	if err != nil {
+		log.Printf("[Consumer] WARNING: failed to update final status: %v", err)
+	}
+
+	return nil
+}
+
+// processChannel processes a single channel for a notification
+func (c *Consumer) processChannel(ctx context.Context, notification *models.Notification, channelNotif *models.NotificationChannelNotification) error {
+	// Update channel status to 'sending'
+	err := c.channelNcnRepo.UpdateStatus(ctx, channelNotif.ID, models.UpdateChannelStatusInput{
+		Status: models.ChannelStatusSending,
+	})
+	if err != nil {
+		log.Printf("[Consumer] WARNING: failed to update channel status to sending: %v", err)
+	}
+
+	// Get the appropriate sender for this channel type
+	sender, err := c.senderFactory.GetSender(channelNotif.Channel.Type)
+	if err != nil {
+		// Update channel status to 'failed'
+		c.channelNcnRepo.UpdateStatus(ctx, channelNotif.ID, models.UpdateChannelStatusInput{
+			Status:       models.ChannelStatusFailed,
+			ErrorMessage: err.Error(),
+		})
+		return fmt.Errorf("no sender for channel type %s: %w", channelNotif.Channel.Type, err)
+	}
+
+	// Validate recipients
+	if err := sender.ValidateRecipients(channelNotif.Recipients); err != nil {
+		// Update channel status to 'failed'
+		c.channelNcnRepo.UpdateStatus(ctx, channelNotif.ID, models.UpdateChannelStatusInput{
+			Status:       models.ChannelStatusFailed,
+			ErrorMessage: fmt.Sprintf("invalid recipients: %v", err),
+		})
+		return fmt.Errorf("invalid recipients: %w", err)
+	}
+
+	// Send the notification
+	if err := sender.Send(ctx, notification, channelNotif.Recipients); err != nil {
+		// Update channel status to 'failed'
+		c.channelNcnRepo.UpdateStatus(ctx, channelNotif.ID, models.UpdateChannelStatusInput{
+			Status:       models.ChannelStatusFailed,
+			ErrorMessage: err.Error(),
+		})
+		c.channelNcnRepo.IncrementRetryCount(ctx, channelNotif.ID)
+		return fmt.Errorf("failed to send: %w", err)
+	}
+
+	// Update channel status to 'sent'
+	err = c.channelNcnRepo.UpdateStatus(ctx, channelNotif.ID, models.UpdateChannelStatusInput{
+		Status: models.ChannelStatusSent,
+	})
+	if err != nil {
+		log.Printf("[Consumer] WARNING: failed to update channel status to sent: %v", err)
+	}
+
+	return nil
+}
+
+// aggregateStatus determines the final notification status based on channel results
+func (c *Consumer) aggregateStatus(successCount, failCount int) models.NotificationStatus {
+	totalCount := successCount + failCount
+
+	if successCount == totalCount {
+		// All channels succeeded
+		return models.NotificationStatusSent
+	} else if failCount == totalCount {
+		// All channels failed
+		return models.NotificationStatusFailed
+	} else {
+		// Some succeeded, some failed
+		return models.NotificationStatusPartiallySent
+	}
+}
+
+// Close closes the consumer channel
+func (c *Consumer) Close() error {
+	if c.channel != nil {
+		log.Printf("[Consumer] Closing channel")
+		return c.channel.Close()
+	}
+	return nil
+}
