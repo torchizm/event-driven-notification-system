@@ -1,6 +1,6 @@
 module torchizm/event-driven-notification-system
 
-go 1.25.7
+go 1.25.0
 
 require (
 	github.com/gofiber/fiber/v3 v3.0.0
