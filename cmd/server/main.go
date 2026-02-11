@@ -173,8 +173,12 @@ func main() {
 		log.Println("RabbitMQ consumer stopped")
 	}()
 
+	// Initialize validator
+	validator := services.NewNotificationValidator()
+	log.Println("Notification validator initialized")
+
 	// Initialize handlers
-	notificationHandler := handlers.NewNotificationHandler(notificationRepo, channelNcnRepo, producer)
+	notificationHandler := handlers.NewNotificationHandler(notificationRepo, channelNcnRepo, producer, validator)
 	channelHandler := handlers.NewNotificationChannelHandler(channelRepo)
 
 	// Initialize Fiber app with custom error handler
