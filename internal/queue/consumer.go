@@ -141,7 +141,7 @@ func (c *Consumer) processMessage(ctx context.Context, msg amqp.Delivery) error 
 
 	// Publish status update
 	if c.metricsService != nil {
-		c.metricsService.PublishStatusUpdate(ctx, services.NotificationStatusUpdate{
+		c.metricsService.PublishStatusUpdate(ctx, &services.NotificationStatusUpdate{
 			NotificationID: notification.ID,
 			Status:         string(models.NotificationStatusProcessing),
 			Message:        "Notification is being processed",
@@ -198,7 +198,7 @@ func (c *Consumer) processMessage(ctx context.Context, msg amqp.Delivery) error 
 		}
 
 		message := fmt.Sprintf("Processed: %d success, %d failed", successCount, failCount)
-		c.metricsService.PublishStatusUpdate(ctx, services.NotificationStatusUpdate{
+		c.metricsService.PublishStatusUpdate(ctx, &services.NotificationStatusUpdate{
 			NotificationID: notification.ID,
 			Status:         string(finalStatus),
 			Message:        message,

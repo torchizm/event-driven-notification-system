@@ -61,7 +61,7 @@ func (h *NotificationHandler) CreateNotification(c fiber.Ctx) error {
 	}
 
 	// Validate input using validator
-	if err := h.validator.ValidateCreateInput(input); err != nil {
+	if err := h.validator.ValidateCreateInput(&input); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": err.Error(),
 		})
@@ -170,7 +170,7 @@ func (h *NotificationHandler) CreateBatchNotifications(c fiber.Ctx) error {
 	// Process each notification
 	for i, notifInput := range input.Notifications {
 		// Validate the notification
-		if err := h.validator.ValidateCreateInput(notifInput); err != nil {
+		if err := h.validator.ValidateCreateInput(&notifInput); err != nil {
 			response.Errors = append(response.Errors, models.BatchError{
 				Index:   i,
 				Message: err.Error(),

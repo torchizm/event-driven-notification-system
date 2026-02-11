@@ -147,8 +147,17 @@ func (m *MetricsService) GetMetrics(ctx context.Context, queueDepth int) (*Metri
 		avgLatency = float64(latencySum) / float64(latencyCount)
 	}
 
-	lastMinuteCount, _ := lastMinuteCmd.Result()
-	lastHourCount, _ := lastHourCmd.Result()
+	lastMinuteCount, err := lastMinuteCmd.Result()
+	if err != nil {
+		log.Printf("[Metrics] Error getting last minute count: %v", err)
+		lastMinuteCount = 0
+	}
+
+	lastHourCount, err := lastHourCmd.Result()
+	if err != nil {
+		log.Printf("[Metrics] Error getting last hour count: %v", err)
+		lastHourCount = 0
+	}
 
 	return &Metrics{
 		TotalCreated:     totalCreated,
@@ -164,7 +173,7 @@ func (m *MetricsService) GetMetrics(ctx context.Context, queueDepth int) (*Metri
 }
 
 // PublishStatusUpdate publishes a notification status update to Redis pub/sub
-func (m *MetricsService) PublishStatusUpdate(ctx context.Context, update NotificationStatusUpdate) error {
+func (m *MetricsService) PublishStatusUpdate(ctx context.Context, update *NotificationStatusUpdate) error {
 	// Store current status
 	statusKey := notificationStatusPrefix + update.NotificationID.String()
 	err := m.redis.Set(ctx, statusKey, update.Status, 24*time.Hour).Err()

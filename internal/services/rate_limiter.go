@@ -83,7 +83,11 @@ func (r *RateLimiter) Allow(ctx context.Context, channelID uuid.UUID, maxPerSeco
 		return false, fmt.Errorf("unexpected rate limiter response")
 	}
 
-	allowed := resultSlice[0].(int64) == 1
+	allowedVal, ok := resultSlice[0].(int64)
+	if !ok {
+		return false, fmt.Errorf("invalid allowed value type")
+	}
+	allowed := allowedVal == 1
 	return allowed, nil
 }
 
@@ -106,14 +110,21 @@ func (r *RateLimiter) GetRemaining(ctx context.Context, channelID uuid.UUID, max
 		return maxPerSecond, nil
 	}
 
-	tokens, _ := strconv.ParseFloat(tokenData[0].(string), 64)
-	lastRefill, _ := strconv.ParseInt(tokenData[1].(string), 10, 64)
+	tokens, err := strconv.ParseFloat(tokenData[0].(string), 64)
+	if err != nil {
+		return 0, fmt.Errorf("failed to parse tokens: %w", err)
+	}
+
+	lastRefill, err := strconv.ParseInt(tokenData[1].(string), 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("failed to parse last_refill: %w", err)
+	}
 
 	// Calculate refilled tokens
 	timeElapsed := now - lastRefill
 	if timeElapsed > 0 {
 		tokensToAdd := float64(timeElapsed * int64(maxPerSecond))
-		tokens = min(float64(maxPerSecond), tokens+tokensToAdd)
+		tokens = minFloat64(float64(maxPerSecond), tokens+tokensToAdd)
 	}
 
 	return int(tokens), nil
@@ -125,7 +136,7 @@ func (r *RateLimiter) Reset(ctx context.Context, channelID uuid.UUID) error {
 	return r.redis.Del(ctx, key).Err()
 }
 
-func min(a, b float64) float64 {
+func minFloat64(a, b float64) float64 {
 	if a < b {
 		return a
 	}
