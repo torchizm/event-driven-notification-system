@@ -12,7 +12,11 @@ permissions:
 jobs:
   build-and-push:
     name: Build and Push Docker Image
-    runs-on: [self-hosted, Linux, X64, event-driven-notification-system]
+    runs-on: ubuntu-latest  # GitHub-hosted runner
+
+    outputs:
+      version: ${{ steps.version.outputs.VERSION }}
+      image: ${{ steps.meta.outputs.tags }}
 
     steps:
       - name: Checkout code
@@ -38,19 +42,40 @@ jobs:
           echo "VERSION=${VERSION}" >> $GITHUB_OUTPUT
           echo "Building version: ${VERSION}"
 
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: torchizm/event-driven-notification-system
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
           context: .
+          platforms: linux/amd64
           push: true
           tags: |
             torchizm/event-driven-notification-system:${{ steps.version.outputs.VERSION }}
             torchizm/event-driven-notification-system:latest
-          cache-from: type=registry,ref=torchizm/event-driven-notification-system:latest
-          cache-to: type=inline
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=registry,ref=torchizm/event-driven-notification-system:buildcache
+          cache-to: type=registry,ref=torchizm/event-driven-notification-system:buildcache,mode=max
+          build-args: |
+            VERSION=${{ steps.version.outputs.VERSION }}
+            BUILD_DATE=${{ github.event.repository.updated_at }}
+            VCS_REF=${{ github.sha }}
 
       - name: Image digest
-        run: echo "Image pushed successfully"
+        run: |
+          echo "✅ Image pushed successfully"
+          echo "Tags:"
+          echo "  - torchizm/event-driven-notification-system:${{ steps.version.outputs.VERSION }}"
+          echo "  - torchizm/event-driven-notification-system:latest"
 
   deploy:
     name: Deploy to Kubernetes
@@ -90,18 +115,39 @@ jobs:
 
   notify:
     name: Deployment Status
-    runs-on: [self-hosted, Linux, X64, event-driven-notification-system]
+    runs-on: ubuntu-latest  # GitHub-hosted runner
     needs: [build-and-push, deploy]
     if: always()
 
     steps:
       - name: Check deployment result
         run: |
+          echo "════════════════════════════════════════════"
+          echo "           DEPLOYMENT SUMMARY"
+          echo "════════════════════════════════════════════"
+          echo ""
+          echo "Build Status: ${{ needs.build-and-push.result }}"
+          echo "Deploy Status: ${{ needs.deploy.result }}"
+          echo ""
+
           if [ "${{ needs.deploy.result }}" == "success" ]; then
-            echo "✅ Deployment successful!"
-            echo "Version: ${{ needs.build-and-push.outputs.VERSION }}"
+            echo "✅ Deployment completed successfully!"
+            echo ""
+            echo "Version: ${{ needs.build-and-push.outputs.version }}"
             echo "Image: torchizm/event-driven-notification-system:latest"
+            echo "Namespace: notification-system"
+            echo "Deployment: notif-event-driven-notification-system"
+            echo ""
+            echo "Access URLs:"
+            echo "  - Main API: http://46.225.107.214"
+            echo "  - Mailpit: http://46.225.107.214/inbox/"
+            echo "  - Health: http://46.225.107.214/health"
+            echo ""
           else
             echo "❌ Deployment failed!"
+            echo ""
+            echo "Please check the logs above for details."
             exit 1
           fi
+
+          echo "════════════════════════════════════════════"
