@@ -96,10 +96,10 @@ func (j *JSONB) Scan(value interface{}) error {
 	return nil
 }
 
-// Notification represents a notification to be sent to a user
+// Notification represents a notification to be sent through channels
 type Notification struct {
 	ID           uuid.UUID            `json:"id"`
-	UserID       string               `json:"user_id"`
+	BatchID      *uuid.UUID           `json:"batch_id,omitempty"`
 	Type         NotificationType     `json:"type"`
 	Subject      string               `json:"subject"`
 	Body         string               `json:"body"`
@@ -126,7 +126,7 @@ type NotificationChannelInput struct {
 
 // CreateNotificationInput represents the input for creating a new notification
 type CreateNotificationInput struct {
-	UserID      string                      `json:"user_id" validate:"required"`
+	BatchID     *uuid.UUID                  `json:"batch_id,omitempty"`
 	Type        NotificationType            `json:"type" validate:"required"`
 	Subject     string                      `json:"subject" validate:"required"`
 	Body        string                      `json:"body" validate:"required"`
@@ -135,6 +135,18 @@ type CreateNotificationInput struct {
 	ScheduledAt *time.Time                  `json:"scheduled_at,omitempty"`
 	MaxRetries  int                         `json:"max_retries"`
 	Channels    []NotificationChannelInput  `json:"channels" validate:"required,min=1"`
+}
+
+// ListNotificationsFilter represents filtering options for listing notifications
+type ListNotificationsFilter struct {
+	Status    *NotificationStatus `json:"status,omitempty"`
+	Type      *NotificationType   `json:"type,omitempty"`
+	ChannelID *uuid.UUID          `json:"channel_id,omitempty"`
+	BatchID   *uuid.UUID          `json:"batch_id,omitempty"`
+	StartDate *time.Time          `json:"start_date,omitempty"`
+	EndDate   *time.Time          `json:"end_date,omitempty"`
+	Limit     int                 `json:"limit"`
+	Offset    int                 `json:"offset"`
 }
 
 // UpdateNotificationStatusInput represents the input for updating notification status

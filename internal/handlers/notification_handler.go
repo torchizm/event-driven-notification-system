@@ -3,6 +3,7 @@ package handlers
 import (
 	"log"
 	"strconv"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
@@ -43,9 +44,9 @@ func (h *NotificationHandler) CreateNotification(c fiber.Ctx) error {
 	}
 
 	// Validate required fields
-	if input.UserID == "" || input.Type == "" || input.Subject == "" || input.Body == "" {
+	if input.Type == "" || input.Subject == "" || input.Body == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Missing required fields: user_id, type, subject, body",
+			"error": "Missing required fields: type, subject, body",
 		})
 	}
 
@@ -150,38 +151,100 @@ func (h *NotificationHandler) GetNotification(c fiber.Ctx) error {
 	return c.JSON(notification)
 }
 
-// GetUserNotifications handles GET /api/users/:userId/notifications
-func (h *NotificationHandler) GetUserNotifications(c fiber.Ctx) error {
-	userID := c.Params("userId")
-	if userID == "" {
+
+// GetNotificationsByBatchID handles GET /api/notifications/batch/:batchId
+func (h *NotificationHandler) GetNotificationsByBatchID(c fiber.Ctx) error {
+	batchIDParam := c.Params("batchId")
+	batchID, err := uuid.Parse(batchIDParam)
+	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "User ID is required",
+			"error": "Invalid batch ID",
 		})
 	}
 
-	// Parse pagination parameters
-	limit := 20
-	offset := 0
-
-	if limitParam := c.Query("limit"); limitParam != "" {
-		if parsedLimit, err := strconv.Atoi(limitParam); err == nil && parsedLimit > 0 {
-			limit = parsedLimit
-		}
-	}
-
-	if offsetParam := c.Query("offset"); offsetParam != "" {
-		if parsedOffset, err := strconv.Atoi(offsetParam); err == nil && parsedOffset >= 0 {
-			offset = parsedOffset
-		}
-	}
-
-	notifications, err := h.repo.GetByUserID(c.Context(), userID, limit, offset)
+	notifications, err := h.repo.GetByBatchID(c.Context(), batchID)
 	if err != nil {
 		if appErr, ok := err.(*customerrors.AppError); ok {
 			switch appErr.Type {
 			case customerrors.ErrorTypeDatabase:
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-					"error": "Failed to get user notifications",
+					"error": "Failed to get notifications by batch ID",
+				})
+			}
+		}
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Internal server error",
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"batch_id":      batchID,
+		"count":         len(notifications),
+		"notifications": notifications,
+	})
+}
+
+// ListNotifications handles GET /api/notifications with filtering and pagination
+func (h *NotificationHandler) ListNotifications(c fiber.Ctx) error {
+	filter := models.ListNotificationsFilter{
+		Limit:  20,  // default
+		Offset: 0,   // default
+	}
+
+	// Parse query parameters
+	if status := c.Query("status"); status != "" {
+		s := models.NotificationStatus(status)
+		filter.Status = &s
+	}
+
+	if notifType := c.Query("type"); notifType != "" {
+		t := models.NotificationType(notifType)
+		filter.Type = &t
+	}
+
+	if channelID := c.Query("channel_id"); channelID != "" {
+		if id, err := uuid.Parse(channelID); err == nil {
+			filter.ChannelID = &id
+		}
+	}
+
+	if batchID := c.Query("batch_id"); batchID != "" {
+		if id, err := uuid.Parse(batchID); err == nil {
+			filter.BatchID = &id
+		}
+	}
+
+	if startDate := c.Query("start_date"); startDate != "" {
+		if t, err := time.Parse(time.RFC3339, startDate); err == nil {
+			filter.StartDate = &t
+		}
+	}
+
+	if endDate := c.Query("end_date"); endDate != "" {
+		if t, err := time.Parse(time.RFC3339, endDate); err == nil {
+			filter.EndDate = &t
+		}
+	}
+
+	if limitParam := c.Query("limit"); limitParam != "" {
+		if parsedLimit, err := strconv.Atoi(limitParam); err == nil && parsedLimit > 0 {
+			filter.Limit = parsedLimit
+		}
+	}
+
+	if offsetParam := c.Query("offset"); offsetParam != "" {
+		if parsedOffset, err := strconv.Atoi(offsetParam); err == nil && parsedOffset >= 0 {
+			filter.Offset = parsedOffset
+		}
+	}
+
+	notifications, total, err := h.repo.ListWithFilters(c.Context(), filter)
+	if err != nil {
+		if appErr, ok := err.(*customerrors.AppError); ok {
+			switch appErr.Type {
+			case customerrors.ErrorTypeDatabase:
+				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+					"error": "Failed to list notifications",
 				})
 			}
 		}
@@ -192,7 +255,9 @@ func (h *NotificationHandler) GetUserNotifications(c fiber.Ctx) error {
 
 	return c.JSON(fiber.Map{
 		"notifications": notifications,
-		"limit":         limit,
-		"offset":        offset,
+		"total":         total,
+		"limit":         filter.Limit,
+		"offset":        filter.Offset,
+		"has_more":      (filter.Offset + filter.Limit) < total,
 	})
 }
