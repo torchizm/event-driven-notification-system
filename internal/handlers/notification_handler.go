@@ -42,6 +42,16 @@ func NewNotificationHandler(
 }
 
 // CreateNotification handles POST /api/notifications
+// @Summary Create a new notification
+// @Description Create a single notification and queue it for asynchronous processing through configured channels
+// @Tags Notifications
+// @Accept json
+// @Produce json
+// @Param notification body models.CreateNotificationInput true "Notification details"
+// @Success 201 {object} models.Notification "Notification created successfully"
+// @Failure 400 {object} object{error=string} "Invalid request body or validation error"
+// @Failure 500 {object} object{error=string} "Internal server error"
+// @Router /notifications [post]
 func (h *NotificationHandler) CreateNotification(c fiber.Ctx) error {
 	var input models.CreateNotificationInput
 	if err := c.Bind().JSON(&input); err != nil {
@@ -118,6 +128,16 @@ func (h *NotificationHandler) CreateNotification(c fiber.Ctx) error {
 }
 
 // CreateBatchNotifications handles POST /api/notifications/batch
+// @Summary Create multiple notifications in batch
+// @Description Create 1-1000 notifications in a single request with partial success support
+// @Tags Notifications
+// @Accept json
+// @Produce json
+// @Param batch body models.CreateBatchNotificationInput true "Batch of notifications (1-1000)"
+// @Success 201 {object} models.BatchNotificationResponse "All notifications created successfully"
+// @Success 207 {object} models.BatchNotificationResponse "Partial success - some notifications failed"
+// @Failure 400 {object} object{error=string,max=int,requested=int} "Too many notifications in batch"
+// @Router /notifications/batch [post]
 func (h *NotificationHandler) CreateBatchNotifications(c fiber.Ctx) error {
 	var input models.CreateBatchNotificationInput
 	if err := c.Bind().JSON(&input); err != nil {
@@ -223,6 +243,16 @@ func (h *NotificationHandler) CreateBatchNotifications(c fiber.Ctx) error {
 }
 
 // GetNotification handles GET /api/notifications/:id
+// @Summary Get a notification by ID
+// @Description Retrieve a single notification by its UUID
+// @Tags Notifications
+// @Produce json
+// @Param id path string true "Notification ID (UUID)"
+// @Success 200 {object} models.Notification "Notification found"
+// @Failure 400 {object} object{error=string} "Invalid notification ID format"
+// @Failure 404 {object} object{error=string} "Notification not found"
+// @Failure 500 {object} object{error=string} "Internal server error"
+// @Router /notifications/{id} [get]
 func (h *NotificationHandler) GetNotification(c fiber.Ctx) error {
 	idParam := c.Params("id")
 	id, err := uuid.Parse(idParam)
@@ -256,6 +286,15 @@ func (h *NotificationHandler) GetNotification(c fiber.Ctx) error {
 
 
 // GetNotificationsByBatchID handles GET /api/notifications/batch/:batchId
+// @Summary Get notifications by batch ID
+// @Description Retrieve all notifications created in a specific batch
+// @Tags Notifications
+// @Produce json
+// @Param batchId path string true "Batch ID (UUID)"
+// @Success 200 {object} object{batch_id=string,count=int,notifications=[]models.Notification} "Batch notifications"
+// @Failure 400 {object} object{error=string} "Invalid batch ID format"
+// @Failure 500 {object} object{error=string} "Internal server error"
+// @Router /notifications/batch/{batchId} [get]
 func (h *NotificationHandler) GetNotificationsByBatchID(c fiber.Ctx) error {
 	batchIDParam := c.Params("batchId")
 	batchID, err := uuid.Parse(batchIDParam)
@@ -288,6 +327,19 @@ func (h *NotificationHandler) GetNotificationsByBatchID(c fiber.Ctx) error {
 }
 
 // ListNotifications handles GET /api/notifications with filtering and pagination
+// @Summary List notifications with filters
+// @Description Get paginated list of notifications with optional filtering by status, type, and priority
+// @Tags Notifications
+// @Produce json
+// @Param status query string false "Filter by status (pending, processing, sent, failed, partially_sent, retrying, canceled)"
+// @Param type query string false "Filter by type (email, sms, webhook)"
+// @Param priority query string false "Filter by priority (low, normal, high, critical)"
+// @Param limit query int false "Number of results per page (default: 20, max: 100)"
+// @Param offset query int false "Offset for pagination (default: 0)"
+// @Success 200 {object} object{notifications=[]models.Notification,total=int,limit=int,offset=int} "List of notifications with pagination"
+// @Failure 400 {object} object{error=string} "Invalid query parameters"
+// @Failure 500 {object} object{error=string} "Internal server error"
+// @Router /notifications [get]
 func (h *NotificationHandler) ListNotifications(c fiber.Ctx) error {
 	filter := models.ListNotificationsFilter{
 		Limit:  20,  // default

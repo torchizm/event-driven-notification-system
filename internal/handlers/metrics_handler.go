@@ -25,6 +25,13 @@ func NewMetricsHandler(metricsService *services.MetricsService, rabbitConn *amqp
 }
 
 // GetMetrics handles GET /api/metrics
+// @Summary Get system metrics
+// @Description Retrieve real-time system metrics including queue depth, success rates, latency, and throughput
+// @Tags Monitoring
+// @Produce json
+// @Success 200 {object} services.Metrics "System metrics"
+// @Failure 500 {object} object{error=string} "Failed to retrieve metrics"
+// @Router /metrics [get]
 func (h *MetricsHandler) GetMetrics(c fiber.Ctx) error {
 	// Get queue depth from RabbitMQ
 	queueDepth := 0

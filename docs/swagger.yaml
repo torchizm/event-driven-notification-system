@@ -1,0 +1,730 @@
+basePath: /api
+definitions:
+  torchizm_event-driven-notification-system_internal_models.BatchError:
+    properties:
+      index:
+        type: integer
+      message:
+        type: string
+    type: object
+  torchizm_event-driven-notification-system_internal_models.BatchNotificationResponse:
+    properties:
+      errors:
+        items:
+          $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.BatchError'
+        type: array
+      ids:
+        items:
+          type: string
+        type: array
+      total_created:
+        type: integer
+      total_queued:
+        type: integer
+    type: object
+  torchizm_event-driven-notification-system_internal_models.CreateBatchNotificationInput:
+    properties:
+      notifications:
+        items:
+          $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.CreateNotificationInput'
+        maxItems: 1000
+        minItems: 1
+        type: array
+    required:
+    - notifications
+    type: object
+  torchizm_event-driven-notification-system_internal_models.CreateNotificationChannelInput:
+    properties:
+      config:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB'
+      is_active:
+        type: boolean
+      is_default:
+        type: boolean
+      max_retries:
+        type: integer
+      name:
+        type: string
+      priority:
+        type: integer
+      provider:
+        type: string
+      rate_limit_per_min:
+        type: integer
+      rate_limit_per_sec:
+        description: Max messages per second (0 = unlimited)
+        type: integer
+      retry_delay_ms:
+        type: integer
+      type:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationType'
+    required:
+    - config
+    - name
+    - provider
+    - type
+    type: object
+  torchizm_event-driven-notification-system_internal_models.CreateNotificationInput:
+    properties:
+      batch_id:
+        type: string
+      body:
+        type: string
+      channels:
+        items:
+          $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannelInput'
+        minItems: 1
+        type: array
+      max_retries:
+        type: integer
+      metadata:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB'
+      priority:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationPriority'
+      scheduled_at:
+        type: string
+      subject:
+        type: string
+      type:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationType'
+    required:
+    - body
+    - channels
+    - subject
+    - type
+    type: object
+  torchizm_event-driven-notification-system_internal_models.JSONB:
+    additionalProperties: true
+    type: object
+  torchizm_event-driven-notification-system_internal_models.Notification:
+    properties:
+      batch_id:
+        type: string
+      body:
+        type: string
+      channels:
+        description: Loaded from junction table
+        items:
+          $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannel'
+        type: array
+      created_at:
+        type: string
+      error_message:
+        type: string
+      external_id:
+        type: string
+      failed_at:
+        type: string
+      id:
+        type: string
+      max_retries:
+        type: integer
+      metadata:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB'
+      priority:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationPriority'
+      retry_count:
+        type: integer
+      scheduled_at:
+        type: string
+      sent_at:
+        type: string
+      status:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationStatus'
+      subject:
+        type: string
+      type:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationType'
+      updated_at:
+        type: string
+    type: object
+  torchizm_event-driven-notification-system_internal_models.NotificationChannel:
+    properties:
+      config:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB'
+      created_at:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      is_default:
+        type: boolean
+      max_retries:
+        type: integer
+      name:
+        type: string
+      priority:
+        type: integer
+      provider:
+        type: string
+      rate_limit_per_min:
+        type: integer
+      rate_limit_per_sec:
+        description: Max messages per second (token bucket)
+        type: integer
+      retry_delay_ms:
+        type: integer
+      type:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationType'
+      updated_at:
+        type: string
+    type: object
+  torchizm_event-driven-notification-system_internal_models.NotificationChannelInput:
+    properties:
+      channel_id:
+        type: string
+      recipients:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB'
+    required:
+    - channel_id
+    - recipients
+    type: object
+  torchizm_event-driven-notification-system_internal_models.NotificationPriority:
+    enum:
+    - low
+    - normal
+    - high
+    - critical
+    type: string
+    x-enum-varnames:
+    - NotificationPriorityLow
+    - NotificationPriorityNormal
+    - NotificationPriorityHigh
+    - NotificationPriorityCritical
+  torchizm_event-driven-notification-system_internal_models.NotificationStatus:
+    enum:
+    - pending
+    - queued
+    - processing
+    - sending
+    - sent
+    - partially_sent
+    - failed
+    - retrying
+    - canceled
+    type: string
+    x-enum-varnames:
+    - NotificationStatusPending
+    - NotificationStatusQueued
+    - NotificationStatusProcessing
+    - NotificationStatusSending
+    - NotificationStatusSent
+    - NotificationStatusPartiallySent
+    - NotificationStatusFailed
+    - NotificationStatusRetrying
+    - NotificationStatusCanceled
+  torchizm_event-driven-notification-system_internal_models.NotificationType:
+    enum:
+    - email
+    - sms
+    - push
+    - webhook
+    type: string
+    x-enum-varnames:
+    - NotificationTypeEmail
+    - NotificationTypeSMS
+    - NotificationTypePush
+    - NotificationTypeWebhook
+  torchizm_event-driven-notification-system_internal_models.UpdateNotificationChannelInput:
+    properties:
+      config:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB'
+      is_active:
+        type: boolean
+      is_default:
+        type: boolean
+      max_retries:
+        type: integer
+      name:
+        type: string
+      priority:
+        type: integer
+      provider:
+        type: string
+      rate_limit_per_min:
+        type: integer
+      rate_limit_per_sec:
+        type: integer
+      retry_delay_ms:
+        type: integer
+      type:
+        $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationType'
+    type: object
+  torchizm_event-driven-notification-system_internal_services.Metrics:
+    properties:
+      average_latency_ms:
+        type: number
+      last_hour_rate:
+        type: number
+      last_minute_rate:
+        type: number
+      queue_depth:
+        type: integer
+      success_rate:
+        type: number
+      timestamp:
+        type: string
+      total_created:
+        type: integer
+      total_failed:
+        type: integer
+      total_sent:
+        type: integer
+    type: object
+info:
+  contact:
+    email: ismail.koc1@proton.me
+    name: API Support
+  description: |
+    Production-ready notification delivery system with multi-channel support, rate limiting, and real-time updates
+
+    Features:
+    - Multi-channel delivery (Email, SMS, Webhook)
+    - Priority-based queue processing
+    - Rate limiting per channel
+    - Real-time metrics and monitoring
+    - WebSocket live updates
+    - Batch notification creation
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: Event-Driven Notification System API
+  version: "1.0"
+paths:
+  /channels:
+    get:
+      description: Get all active notification channels
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of active channels
+          schema:
+            properties:
+              channels:
+                items:
+                  $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannel'
+                type: array
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+      summary: List all active channels
+      tags:
+      - Channels
+    post:
+      consumes:
+      - application/json
+      description: Create a channel for sending notifications (Email, SMS, Webhook)
+      parameters:
+      - description: Channel configuration
+        in: body
+        name: channel
+        required: true
+        schema:
+          $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.CreateNotificationChannelInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Channel created successfully
+          schema:
+            $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannel'
+        "400":
+          description: Invalid request body or validation error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+      summary: Create a new notification channel
+      tags:
+      - Channels
+  /channels/{id}:
+    delete:
+      description: Soft delete a notification channel (marks as inactive)
+      parameters:
+      - description: Channel ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Channel deleted successfully (no content)
+        "400":
+          description: Invalid channel ID format
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "404":
+          description: Channel not found
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+      summary: Delete a channel
+      tags:
+      - Channels
+    get:
+      description: Retrieve a single notification channel by its UUID
+      parameters:
+      - description: Channel ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Channel found
+          schema:
+            $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannel'
+        "400":
+          description: Invalid channel ID format
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "404":
+          description: Channel not found
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+      summary: Get a channel by ID
+      tags:
+      - Channels
+    put:
+      consumes:
+      - application/json
+      description: Update an existing notification channel's configuration
+      parameters:
+      - description: Channel ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Updated channel configuration
+        in: body
+        name: channel
+        required: true
+        schema:
+          $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.UpdateNotificationChannelInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Channel updated successfully
+          schema:
+            $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannel'
+        "400":
+          description: Invalid request body or validation error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "404":
+          description: Channel not found
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "409":
+          description: Conflict (e.g., duplicate name)
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+      summary: Update a channel
+      tags:
+      - Channels
+  /metrics:
+    get:
+      description: Retrieve real-time system metrics including queue depth, success
+        rates, latency, and throughput
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: System metrics
+          schema:
+            $ref: '#/definitions/torchizm_event-driven-notification-system_internal_services.Metrics'
+        "500":
+          description: Failed to retrieve metrics
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+      summary: Get system metrics
+      tags:
+      - Monitoring
+  /notifications:
+    get:
+      description: Get paginated list of notifications with optional filtering by
+        status, type, and priority
+      parameters:
+      - description: Filter by status (pending, processing, sent, failed, partially_sent,
+          retrying, canceled)
+        in: query
+        name: status
+        type: string
+      - description: Filter by type (email, sms, webhook)
+        in: query
+        name: type
+        type: string
+      - description: Filter by priority (low, normal, high, critical)
+        in: query
+        name: priority
+        type: string
+      - description: 'Number of results per page (default: 20, max: 100)'
+        in: query
+        name: limit
+        type: integer
+      - description: 'Offset for pagination (default: 0)'
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: List of notifications with pagination
+          schema:
+            properties:
+              limit:
+                type: integer
+              notifications:
+                items:
+                  $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.Notification'
+                type: array
+              offset:
+                type: integer
+              total:
+                type: integer
+            type: object
+        "400":
+          description: Invalid query parameters
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+      summary: List notifications with filters
+      tags:
+      - Notifications
+    post:
+      consumes:
+      - application/json
+      description: Create a single notification and queue it for asynchronous processing
+        through configured channels
+      parameters:
+      - description: Notification details
+        in: body
+        name: notification
+        required: true
+        schema:
+          $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.CreateNotificationInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Notification created successfully
+          schema:
+            $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.Notification'
+        "400":
+          description: Invalid request body or validation error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+      summary: Create a new notification
+      tags:
+      - Notifications
+  /notifications/{id}:
+    get:
+      description: Retrieve a single notification by its UUID
+      parameters:
+      - description: Notification ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Notification found
+          schema:
+            $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.Notification'
+        "400":
+          description: Invalid notification ID format
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "404":
+          description: Notification not found
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+      summary: Get a notification by ID
+      tags:
+      - Notifications
+  /notifications/batch:
+    post:
+      consumes:
+      - application/json
+      description: Create 1-1000 notifications in a single request with partial success
+        support
+      parameters:
+      - description: Batch of notifications (1-1000)
+        in: body
+        name: batch
+        required: true
+        schema:
+          $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.CreateBatchNotificationInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: All notifications created successfully
+          schema:
+            $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.BatchNotificationResponse'
+        "207":
+          description: Partial success - some notifications failed
+          schema:
+            $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.BatchNotificationResponse'
+        "400":
+          description: Too many notifications in batch
+          schema:
+            properties:
+              error:
+                type: string
+              max:
+                type: integer
+              requested:
+                type: integer
+            type: object
+      summary: Create multiple notifications in batch
+      tags:
+      - Notifications
+  /notifications/batch/{batchId}:
+    get:
+      description: Retrieve all notifications created in a specific batch
+      parameters:
+      - description: Batch ID (UUID)
+        in: path
+        name: batchId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Batch notifications
+          schema:
+            properties:
+              batch_id:
+                type: string
+              count:
+                type: integer
+              notifications:
+                items:
+                  $ref: '#/definitions/torchizm_event-driven-notification-system_internal_models.Notification'
+                type: array
+            type: object
+        "400":
+          description: Invalid batch ID format
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            properties:
+              error:
+                type: string
+            type: object
+      summary: Get notifications by batch ID
+      tags:
+      - Notifications
+produces:
+- application/json
+schemes:
+- http
+- https
+swagger: "2.0"
