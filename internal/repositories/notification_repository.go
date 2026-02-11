@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"fmt"
+	"log"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -41,6 +42,9 @@ func (r *notificationRepository) Create(ctx context.Context, input models.Create
 	if input.MaxRetries == 0 {
 		input.MaxRetries = 3
 	}
+
+	log.Printf("[Repository] Creating notification: user_id=%s, type=%s, priority=%s",
+		input.UserID, input.Type, input.Priority)
 
 	query := `
 		INSERT INTO notifications (
@@ -87,9 +91,11 @@ func (r *notificationRepository) Create(ctx context.Context, input models.Create
 	)
 
 	if err != nil {
+		log.Printf("[Repository] ERROR creating notification: %v", err)
 		return nil, customerrors.NewDatabaseError("failed to create notification", err)
 	}
 
+	log.Printf("[Repository] Successfully created notification: id=%s", notification.ID)
 	return &notification, nil
 }
 
@@ -191,23 +197,33 @@ func (r *notificationRepository) GetByUserID(ctx context.Context, userID string,
 
 // UpdateStatus updates the status of a notification
 func (r *notificationRepository) UpdateStatus(ctx context.Context, id uuid.UUID, input models.UpdateNotificationStatusInput) error {
+	// Update status, error_message, and external_id
 	query := `
 		UPDATE notifications
 		SET status = $1,
 			error_message = $2,
 			external_id = $3,
-			sent_at = CASE WHEN $1 = 'sent' THEN NOW() ELSE sent_at END,
-			failed_at = CASE WHEN $1 = 'failed' THEN NOW() ELSE failed_at END
+			updated_at = NOW()
 		WHERE id = $4
 	`
 
-	result, err := r.db.Exec(ctx, query, input.Status, input.ErrorMessage, input.ExternalID, id)
+	result, err := r.db.Exec(ctx, query, string(input.Status), input.ErrorMessage, input.ExternalID, id)
 	if err != nil {
 		return customerrors.NewDatabaseError("failed to update notification status", err)
 	}
 
 	if result.RowsAffected() == 0 {
 		return customerrors.NewNotFoundError("notification not found", nil)
+	}
+
+	// Update sent_at if status is 'sent'
+	if input.Status == models.NotificationStatusSent {
+		_, _ = r.db.Exec(ctx, "UPDATE notifications SET sent_at = NOW() WHERE id = $1 AND sent_at IS NULL", id)
+	}
+
+	// Update failed_at if status is 'failed'
+	if input.Status == models.NotificationStatusFailed {
+		_, _ = r.db.Exec(ctx, "UPDATE notifications SET failed_at = NOW() WHERE id = $1 AND failed_at IS NULL", id)
 	}
 
 	return nil

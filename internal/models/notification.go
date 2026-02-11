@@ -111,8 +111,8 @@ type Notification struct {
 	FailedAt     *time.Time           `json:"failed_at,omitempty"`
 	RetryCount   int                  `json:"retry_count"`
 	MaxRetries   int                  `json:"max_retries"`
-	ErrorMessage string               `json:"error_message,omitempty"`
-	ExternalID   string               `json:"external_id,omitempty"`
+	ErrorMessage *string              `json:"error_message,omitempty"`
+	ExternalID   *string              `json:"external_id,omitempty"`
 	CreatedAt    time.Time            `json:"created_at"`
 	UpdatedAt    time.Time            `json:"updated_at"`
 	Channels     []NotificationChannel `json:"channels,omitempty"` // Loaded from junction table
@@ -140,6 +140,6 @@ type CreateNotificationInput struct {
 // UpdateNotificationStatusInput represents the input for updating notification status
 type UpdateNotificationStatusInput struct {
 	Status       NotificationStatus `json:"status" validate:"required"`
-	ErrorMessage string             `json:"error_message,omitempty"`
-	ExternalID   string             `json:"external_id,omitempty"`
+	ErrorMessage *string            `json:"error_message,omitempty"`
+	ExternalID   *string            `json:"external_id,omitempty"`
 }
