@@ -17,6 +17,7 @@ type NotificationChannel struct {
 	IsDefault       bool             `json:"is_default"`
 	Priority        int              `json:"priority"`
 	RateLimitPerMin int              `json:"rate_limit_per_min"`
+	RateLimitPerSec int              `json:"rate_limit_per_sec"` // Max messages per second (token bucket)
 	MaxRetries      int              `json:"max_retries"`
 	RetryDelayMs    int              `json:"retry_delay_ms"`
 	CreatedAt       time.Time        `json:"created_at"`
@@ -33,6 +34,7 @@ type CreateNotificationChannelInput struct {
 	IsDefault       bool             `json:"is_default"`
 	Priority        int              `json:"priority"`
 	RateLimitPerMin int              `json:"rate_limit_per_min"`
+	RateLimitPerSec int              `json:"rate_limit_per_sec"` // Max messages per second (0 = unlimited)
 	MaxRetries      int              `json:"max_retries"`
 	RetryDelayMs    int              `json:"retry_delay_ms"`
 }
@@ -47,6 +49,7 @@ type UpdateNotificationChannelInput struct {
 	IsDefault       *bool             `json:"is_default,omitempty"`
 	Priority        *int              `json:"priority,omitempty"`
 	RateLimitPerMin *int              `json:"rate_limit_per_min,omitempty"`
+	RateLimitPerSec *int              `json:"rate_limit_per_sec,omitempty"`
 	MaxRetries      *int              `json:"max_retries,omitempty"`
 	RetryDelayMs    *int              `json:"retry_delay_ms,omitempty"`
 }

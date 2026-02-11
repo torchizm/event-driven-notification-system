@@ -124,6 +124,10 @@ func main() {
 
 	log.Printf("Registered %d notification senders (SMS, Email, Webhook)", 3)
 
+	// Initialize rate limiter
+	rateLimiter := services.NewRateLimiter(redisClient)
+	log.Println("Rate limiter initialized")
+
 	// Initialize RabbitMQ producer
 	producerConfig := queue.ProducerConfig{
 		Connection:   rabbitMQConn,
@@ -146,6 +150,7 @@ func main() {
 		NotificationRepo: notificationRepo,
 		ChannelNcnRepo:   channelNcnRepo,
 		SenderFactory:    senderFactory,
+		RateLimiter:      rateLimiter,
 	}
 	consumer, err := queue.NewConsumer(consumerConfig)
 	if err != nil {

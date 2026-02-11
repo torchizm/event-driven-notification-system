@@ -15,12 +15,13 @@ import (
 
 // Consumer handles consuming and processing notification messages from RabbitMQ
 type Consumer struct {
-	conn          *amqp.Connection
-	channel       *amqp.Channel
-	queueName     string
-	notifRepo     repositories.NotificationRepository
+	conn           *amqp.Connection
+	channel        *amqp.Channel
+	queueName      string
+	notifRepo      repositories.NotificationRepository
 	channelNcnRepo repositories.NotificationChannelNotificationRepository
-	senderFactory *services.SenderFactory
+	senderFactory  *services.SenderFactory
+	rateLimiter    *services.RateLimiter
 }
 
 // ConsumerConfig holds the configuration for the consumer
@@ -31,6 +32,7 @@ type ConsumerConfig struct {
 	NotificationRepo   repositories.NotificationRepository
 	ChannelNcnRepo     repositories.NotificationChannelNotificationRepository
 	SenderFactory      *services.SenderFactory
+	RateLimiter        *services.RateLimiter
 }
 
 // NewConsumer creates a new RabbitMQ consumer
@@ -59,6 +61,7 @@ func NewConsumer(config ConsumerConfig) (*Consumer, error) {
 		notifRepo:      config.NotificationRepo,
 		channelNcnRepo: config.ChannelNcnRepo,
 		senderFactory:  config.SenderFactory,
+		rateLimiter:    config.RateLimiter,
 	}
 
 	log.Printf("[Consumer] Initialized: queue=%s, prefetch=%d", config.QueueName, config.Prefetch)
@@ -206,6 +209,20 @@ func (c *Consumer) processChannel(ctx context.Context, notification *models.Noti
 			ErrorMessage: &errMsg,
 		})
 		return fmt.Errorf("invalid recipients: %w", err)
+	}
+
+	// Apply rate limiting if configured for this channel
+	if channelNotif.Channel.RateLimitPerSec > 0 {
+		allowed, err := c.rateLimiter.Allow(ctx, channelNotif.Channel.ID, channelNotif.Channel.RateLimitPerSec)
+		if err != nil {
+			log.Printf("[Consumer] WARNING: rate limiter error for channel %s: %v", channelNotif.Channel.Name, err)
+			// Continue anyway - rate limiter failure shouldn't block sending
+		} else if !allowed {
+			// Rate limit exceeded - log and return error to requeue
+			log.Printf("[Consumer] Rate limit exceeded for channel %s (%d/sec), requeuing message",
+				channelNotif.Channel.Name, channelNotif.Channel.RateLimitPerSec)
+			return fmt.Errorf("rate limit exceeded for channel %s", channelNotif.Channel.Name)
+		}
 	}
 
 	// Send the notification
