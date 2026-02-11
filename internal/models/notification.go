@@ -137,6 +137,25 @@ type CreateNotificationInput struct {
 	Channels    []NotificationChannelInput  `json:"channels" validate:"required,min=1"`
 }
 
+// CreateBatchNotificationInput represents the input for creating multiple notifications
+type CreateBatchNotificationInput struct {
+	Notifications []CreateNotificationInput `json:"notifications" validate:"required,min=1,max=1000"`
+}
+
+// BatchNotificationResponse represents the response for batch creation
+type BatchNotificationResponse struct {
+	TotalCreated int                `json:"total_created"`
+	TotalQueued  int                `json:"total_queued"`
+	IDs          []uuid.UUID        `json:"ids"`
+	Errors       []BatchError       `json:"errors,omitempty"`
+}
+
+// BatchError represents an error for a specific notification in a batch
+type BatchError struct {
+	Index   int    `json:"index"`
+	Message string `json:"message"`
+}
+
 // ListNotificationsFilter represents filtering options for listing notifications
 type ListNotificationsFilter struct {
 	Status    *NotificationStatus `json:"status,omitempty"`

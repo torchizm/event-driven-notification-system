@@ -17,6 +17,7 @@ func SetupRoutes(
 
 	// Notification routes
 	api.Post("/notifications", notificationHandler.CreateNotification)
+	api.Post("/notifications/batch", notificationHandler.CreateBatchNotifications)    // Create batch (must be before :id)
 	api.Get("/notifications", notificationHandler.ListNotifications)                   // List with filters
 	api.Get("/notifications/batch/:batchId", notificationHandler.GetNotificationsByBatchID) // Get by batch ID (must be before :id)
 	api.Get("/notifications/:id", notificationHandler.GetNotification)                // Get by ID
