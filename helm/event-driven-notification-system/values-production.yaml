@@ -1,0 +1,97 @@
+# Production values for event-driven-notification-system
+# Use external managed services for better scalability and reliability
+
+replicaCount: 3
+
+image:
+  repository: torchizm/event-driven-notification-system
+  pullPolicy: IfNotPresent
+  tag: "v1.0.0"
+
+service:
+  type: LoadBalancer
+  port: 80
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: nlb
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+  hosts:
+    - host: notification.yourdomain.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: notification-tls
+      hosts:
+        - notification.yourdomain.com
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+  requests:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# Use external managed services
+postgresql:
+  enabled: false
+  external:
+    host: "your-rds-endpoint.us-east-1.rds.amazonaws.com"
+    port: 5432
+    username: "notification_user"
+    password: "your-secure-password"
+    database: "notification_db"
+
+redis:
+  enabled: false
+  external:
+    host: "your-elasticache-endpoint.cache.amazonaws.com"
+    port: 6379
+    password: ""
+    database: 0
+
+rabbitmq:
+  enabled: false
+  external:
+    host: "your-amazonmq-endpoint.mq.us-east-1.amazonaws.com"
+    port: 5671  # Use TLS port
+    username: "notification_user"
+    password: "your-secure-password"
+    vhost: "/"
+
+# Mailpit not needed in production
+mailpit:
+  enabled: false
+
+# Production-specific settings
+config:
+  runMigrations: true
+
+nodeSelector:
+  workload-type: application
+
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        labelSelector:
+          matchExpressions:
+          - key: app.kubernetes.io/name
+            operator: In
+            values:
+            - event-driven-notification-system
+        topologyKey: kubernetes.io/hostname

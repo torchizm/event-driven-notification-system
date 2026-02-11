@@ -1,0 +1,19 @@
+apiVersion: v2
+name: event-driven-notification-system
+description: A Helm chart for Event-Driven Notification System
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - notification
+  - event-driven
+  - rabbitmq
+  - golang
+  - microservices
+home: https://github.com/torchizm/event-driven-notification-system
+sources:
+  - https://github.com/torchizm/event-driven-notification-system
+maintainers:
+  - name: torchizm
+    email: your-email@example.com
+icon: https://raw.githubusercontent.com/torchizm/event-driven-notification-system/main/docs/icon.png

@@ -1,0 +1,46 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "notification-system.fullname" . }}
+  labels:
+    {{- include "notification-system.labels" . | nindent 4 }}
+data:
+  PORT: {{ .Values.config.port | quote }}
+  RUN_MIGRATIONS: {{ .Values.config.runMigrations | quote }}
+  MIGRATIONS_PATH: {{ .Values.config.migrationsPath | quote }}
+
+  # Database configuration
+  DATABASE_HOST: {{ include "notification-system.postgresql.host" . | quote }}
+  DATABASE_PORT: {{ include "notification-system.postgresql.port" . | quote }}
+  DATABASE_USER: {{ include "notification-system.postgresql.username" . | quote }}
+  DATABASE_NAME: {{ include "notification-system.postgresql.database" . | quote }}
+
+  # Redis configuration
+  REDIS_HOST: {{ include "notification-system.redis.host" . | quote }}
+  REDIS_PORT: {{ include "notification-system.redis.port" . | quote }}
+  {{- if .Values.redis.enabled }}
+  REDIS_DB: "0"
+  {{- else }}
+  REDIS_DB: {{ .Values.redis.external.database | quote }}
+  {{- end }}
+
+  # RabbitMQ configuration
+  RABBITMQ_HOST: {{ include "notification-system.rabbitmq.host" . | quote }}
+  RABBITMQ_PORT: {{ include "notification-system.rabbitmq.port" . | quote }}
+  RABBITMQ_USER: {{ include "notification-system.rabbitmq.username" . | quote }}
+  {{- if .Values.rabbitmq.enabled }}
+  RABBITMQ_VHOST: "/"
+  {{- else }}
+  RABBITMQ_VHOST: {{ .Values.rabbitmq.external.vhost | quote }}
+  {{- end }}
+
+  # Additional environment variables
+  {{- range $key, $value := .Values.env }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}
+
+  {{- if .Values.mailpit.enabled }}
+  # Mailpit configuration
+  SMTP_HOST: {{ printf "%s-mailpit" (include "notification-system.fullname" .) | quote }}
+  SMTP_PORT: "1025"
+  {{- end }}

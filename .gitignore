@@ -61,3 +61,6 @@ mem.prof
 
 # Temporary files
 *.tmp
+
+# Helm package files
+helm/*.tgz
