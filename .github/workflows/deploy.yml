@@ -1,0 +1,107 @@
+name: Build and Deploy
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:  # Allow manual triggering
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    name: Build and Push Docker Image
+    runs-on: [self-hosted, Linux, X64, event-driven-notification-system]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract version from tag
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" == "release" ]; then
+            VERSION=${GITHUB_REF#refs/tags/}
+          else
+            VERSION=latest
+          fi
+          echo "VERSION=${VERSION}" >> $GITHUB_OUTPUT
+          echo "Building version: ${VERSION}"
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            torchizm/event-driven-notification-system:${{ steps.version.outputs.VERSION }}
+            torchizm/event-driven-notification-system:latest
+          cache-from: type=registry,ref=torchizm/event-driven-notification-system:latest
+          cache-to: type=inline
+
+      - name: Image digest
+        run: echo "Image pushed successfully"
+
+  deploy:
+    name: Deploy to Kubernetes
+    runs-on: [self-hosted, Linux, X64, event-driven-notification-system]
+    needs: build-and-push
+
+    steps:
+      - name: Verify kubectl access
+        run: |
+          kubectl version --client
+          kubectl cluster-info
+
+      - name: Restart deployment
+        run: |
+          echo "Restarting deployment in notification-system namespace..."
+          kubectl rollout restart deploy notif-event-driven-notification-system -n notification-system
+
+      - name: Wait for rollout to complete
+        run: |
+          echo "Waiting for deployment to finish..."
+          kubectl rollout status deploy/notif-event-driven-notification-system -n notification-system --timeout=300s
+
+      - name: Verify deployment
+        run: |
+          echo "Checking deployment status..."
+          kubectl get pods -n notification-system -l app.kubernetes.io/name=event-driven-notification-system
+
+          echo ""
+          echo "Recent events:"
+          kubectl get events -n notification-system --sort-by='.lastTimestamp' | tail -10
+
+      - name: Get deployment info
+        if: always()
+        run: |
+          echo "=== Deployment Details ==="
+          kubectl describe deploy notif-event-driven-notification-system -n notification-system | tail -20
+
+  notify:
+    name: Deployment Status
+    runs-on: [self-hosted, Linux, X64, event-driven-notification-system]
+    needs: [build-and-push, deploy]
+    if: always()
+
+    steps:
+      - name: Check deployment result
+        run: |
+          if [ "${{ needs.deploy.result }}" == "success" ]; then
+            echo "✅ Deployment successful!"
+            echo "Version: ${{ needs.build-and-push.outputs.VERSION }}"
+            echo "Image: torchizm/event-driven-notification-system:latest"
+          else
+            echo "❌ Deployment failed!"
+            exit 1
+          fi
