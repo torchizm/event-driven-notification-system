@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
@@ -22,6 +23,7 @@ type Consumer struct {
 	channelNcnRepo repositories.NotificationChannelNotificationRepository
 	senderFactory  *services.SenderFactory
 	rateLimiter    *services.RateLimiter
+	metricsService *services.MetricsService
 }
 
 // ConsumerConfig holds the configuration for the consumer
@@ -33,6 +35,7 @@ type ConsumerConfig struct {
 	ChannelNcnRepo     repositories.NotificationChannelNotificationRepository
 	SenderFactory      *services.SenderFactory
 	RateLimiter        *services.RateLimiter
+	MetricsService     *services.MetricsService
 }
 
 // NewConsumer creates a new RabbitMQ consumer
@@ -62,6 +65,7 @@ func NewConsumer(config ConsumerConfig) (*Consumer, error) {
 		channelNcnRepo: config.ChannelNcnRepo,
 		senderFactory:  config.SenderFactory,
 		rateLimiter:    config.RateLimiter,
+		metricsService: config.MetricsService,
 	}
 
 	log.Printf("[Consumer] Initialized: queue=%s, prefetch=%d", config.QueueName, config.Prefetch)
@@ -135,6 +139,16 @@ func (c *Consumer) processMessage(ctx context.Context, msg amqp.Delivery) error 
 		log.Printf("[Consumer] WARNING: failed to update status to processing: %v", err)
 	}
 
+	// Publish status update
+	if c.metricsService != nil {
+		c.metricsService.PublishStatusUpdate(ctx, services.NotificationStatusUpdate{
+			NotificationID: notification.ID,
+			Status:         string(models.NotificationStatusProcessing),
+			Message:        "Notification is being processed",
+			Timestamp:      time.Now(),
+		})
+	}
+
 	// Fetch all pending channels for this notification
 	channelNotifications, err := c.channelNcnRepo.GetPendingByNotificationID(ctx, notification.ID)
 	if err != nil {
@@ -173,6 +187,23 @@ func (c *Consumer) processMessage(ctx context.Context, msg amqp.Delivery) error 
 	})
 	if err != nil {
 		log.Printf("[Consumer] WARNING: failed to update final status: %v", err)
+	}
+
+	// Record metrics and publish final status update
+	if c.metricsService != nil {
+		if finalStatus == models.NotificationStatusSent {
+			c.metricsService.RecordSent(ctx, notification.ID)
+		} else if finalStatus == models.NotificationStatusFailed {
+			c.metricsService.RecordFailed(ctx, notification.ID)
+		}
+
+		message := fmt.Sprintf("Processed: %d success, %d failed", successCount, failCount)
+		c.metricsService.PublishStatusUpdate(ctx, services.NotificationStatusUpdate{
+			NotificationID: notification.ID,
+			Status:         string(finalStatus),
+			Message:        message,
+			Timestamp:      time.Now(),
+		})
 	}
 
 	return nil

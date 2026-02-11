@@ -21,6 +21,7 @@ type NotificationHandler struct {
 	channelNcnRepo repositories.NotificationChannelNotificationRepository
 	producer       *queue.Producer
 	validator      *services.NotificationValidator
+	metricsService *services.MetricsService
 }
 
 // NewNotificationHandler creates a new notification handler
@@ -29,12 +30,14 @@ func NewNotificationHandler(
 	channelNcnRepo repositories.NotificationChannelNotificationRepository,
 	producer *queue.Producer,
 	validator *services.NotificationValidator,
+	metricsService *services.MetricsService,
 ) *NotificationHandler {
 	return &NotificationHandler{
 		repo:           repo,
 		channelNcnRepo: channelNcnRepo,
 		producer:       producer,
 		validator:      validator,
+		metricsService: metricsService,
 	}
 }
 
@@ -100,6 +103,11 @@ func (h *NotificationHandler) CreateNotification(c fiber.Ctx) error {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to queue notification for processing",
 		})
+	}
+
+	// Record metrics
+	if err := h.metricsService.RecordCreated(c.Context(), notification.ID); err != nil {
+		log.Printf("[Handler] WARNING: Failed to record metrics: %v", err)
 	}
 
 	log.Printf("[Handler] Created notification %s with %d channels and published to queue",
@@ -187,6 +195,11 @@ func (h *NotificationHandler) CreateBatchNotifications(c fiber.Ctx) error {
 				Message: "Failed to queue notification for processing",
 			})
 			continue
+		}
+
+		// Record metrics
+		if err := h.metricsService.RecordCreated(c.Context(), notification.ID); err != nil {
+			log.Printf("[Handler] WARNING: Failed to record metrics for batch notification: %v", err)
 		}
 
 		// Success - add to response
