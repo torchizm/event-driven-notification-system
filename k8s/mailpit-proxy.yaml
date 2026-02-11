@@ -1,0 +1,159 @@
+---
+# ConfigMap for Nginx reverse proxy configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mailpit-nginx-config
+  namespace: notification-system
+data:
+  nginx.conf: |
+    events {
+        worker_connections 1024;
+    }
+
+    http {
+        server {
+            listen 8080;
+            server_name _;
+
+            # Redirect /inbox to /inbox/
+            location = /inbox {
+                return 301 /inbox/;
+            }
+
+            # Serve everything under /inbox/
+            location /inbox/ {
+                # Remove /inbox prefix and pass to Mailpit
+                rewrite ^/inbox/(.*)$ /$1 break;
+
+                proxy_pass http://notif-event-driven-notification-system-mailpit:8025;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $scheme;
+
+                # WebSocket support
+                proxy_http_version 1.1;
+                proxy_set_header Upgrade $http_upgrade;
+                proxy_set_header Connection "upgrade";
+
+                # Disable redirects from backend
+                proxy_redirect off;
+
+                # Disable compression for sub_filter to work
+                proxy_set_header Accept-Encoding "";
+
+                # Rewrite HTML/JS/CSS content
+                sub_filter_types text/html text/css text/javascript application/javascript application/json;
+                sub_filter 'href="/' 'href="/inbox/';
+                sub_filter 'src="/' 'src="/inbox/';
+                sub_filter "href='/" "href='/inbox/";
+                sub_filter "src='/" "src='/inbox/";
+                sub_filter 'url(/' 'url(/inbox/';
+                sub_filter 'action="/' 'action="/inbox/';
+                sub_filter 'data-webroot="/"' 'data-webroot="/inbox/"';
+                sub_filter_once off;
+            }
+        }
+    }
+
+---
+# Deployment for Nginx reverse proxy
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit-proxy
+  namespace: notification-system
+  labels:
+    app: mailpit-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mailpit-proxy
+  template:
+    metadata:
+      labels:
+        app: mailpit-proxy
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:alpine
+        ports:
+        - containerPort: 8080
+          name: http
+        volumeMounts:
+        - name: config
+          mountPath: /etc/nginx/nginx.conf
+          subPath: nginx.conf
+        resources:
+          limits:
+            cpu: 100m
+            memory: 128Mi
+          requests:
+            cpu: 50m
+            memory: 64Mi
+      volumes:
+      - name: config
+        configMap:
+          name: mailpit-nginx-config
+
+---
+# Service for Nginx proxy
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailpit-proxy
+  namespace: notification-system
+  labels:
+    app: mailpit-proxy
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8080
+    targetPort: 8080
+    protocol: TCP
+    name: http
+  selector:
+    app: mailpit-proxy
+
+---
+# IngressRoute for Mailpit via Nginx proxy (HTTP)
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: mailpit-http
+  namespace: notification-system
+  labels:
+    app: mailpit
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: PathPrefix(`/inbox`)
+      kind: Rule
+      services:
+        - name: mailpit-proxy
+          port: 8080
+      priority: 100
+
+---
+# IngressRoute for Mailpit via Nginx proxy (HTTPS)
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: mailpit-https
+  namespace: notification-system
+  labels:
+    app: mailpit
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: PathPrefix(`/inbox`)
+      kind: Rule
+      services:
+        - name: mailpit-proxy
+          port: 8080
+      priority: 100
+  tls: {}

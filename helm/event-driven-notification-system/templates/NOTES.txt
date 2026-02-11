@@ -1,0 +1,106 @@
+████████╗██╗  ██╗ █████╗ ███╗   ██╗██╗  ██╗    ██╗   ██╗ ██████╗ ██╗   ██╗
+╚══██╔══╝██║  ██║██╔══██╗████╗  ██║██║ ██╔╝    ╚██╗ ██╔╝██╔═══██╗██║   ██║
+   ██║   ███████║███████║██╔██╗ ██║█████╔╝      ╚████╔╝ ██║   ██║██║   ██║
+   ██║   ██╔══██║██╔══██║██║╚██╗██║██╔═██╗       ╚██╔╝  ██║   ██║██║   ██║
+   ██║   ██║  ██║██║  ██║██║ ╚████║██║  ██╗       ██║   ╚██████╔╝╚██████╔╝
+   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝  ╚═╝       ╚═╝    ╚═════╝  ╚═════╝
+
+Event-Driven Notification System has been deployed!
+
+1. Get the application URL:
+{{- if .Values.ingress.enabled }}
+{{- range $host := .Values.ingress.hosts }}
+  {{- range .paths }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}{{ .path }}
+  {{- end }}
+{{- end }}
+{{- else if contains "NodePort" .Values.service.type }}
+  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "notification-system.fullname" . }})
+  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+  echo http://$NODE_IP:$NODE_PORT
+{{- else if contains "LoadBalancer" .Values.service.type }}
+     NOTE: It may take a few minutes for the LoadBalancer IP to be available.
+           You can watch the status by running:
+           kubectl --namespace {{ .Release.Namespace }} get service -w {{ include "notification-system.fullname" . }}
+  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "notification-system.fullname" . }} --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")
+  echo http://$SERVICE_IP:{{ .Values.service.port }}
+{{- else if contains "ClusterIP" .Values.service.type }}
+  export POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "notification-system.name" . }},app.kubernetes.io/instance={{ .Release.Name }}" -o jsonpath="{.items[0].metadata.name}")
+  export CONTAINER_PORT=$(kubectl get pod --namespace {{ .Release.Namespace }} $POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
+  echo "Visit http://127.0.0.1:8080 to use your application"
+  kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 8080:$CONTAINER_PORT
+{{- end }}
+
+2. Access the Swagger API documentation:
+{{- if .Values.ingress.enabled }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ (index .Values.ingress.hosts 0).host }}/swagger/
+{{- else }}
+  kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 8080:{{ .Values.config.port }}
+  http://127.0.0.1:8080/swagger/
+{{- end }}
+
+3. Check application health:
+{{- if .Values.ingress.enabled }}
+  curl http{{ if $.Values.ingress.tls }}s{{ end }}://{{ (index .Values.ingress.hosts 0).host }}/health
+{{- else }}
+  kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 8080:{{ .Values.config.port }}
+  curl http://127.0.0.1:8080/health
+{{- end }}
+
+4. View application logs:
+  kubectl --namespace {{ .Release.Namespace }} logs -f deployment/{{ include "notification-system.fullname" . }}
+
+📊 Deployed Components:
+  ✓ Notification System API
+{{- if .Values.postgresql.enabled }}
+  ✓ PostgreSQL Database (internal)
+{{- else }}
+  ✓ PostgreSQL Database (external: {{ .Values.postgresql.external.host }})
+{{- end }}
+{{- if .Values.redis.enabled }}
+  ✓ Redis Cache (internal)
+{{- else }}
+  ✓ Redis Cache (external: {{ .Values.redis.external.host }})
+{{- end }}
+{{- if .Values.rabbitmq.enabled }}
+  ✓ RabbitMQ Message Broker (internal)
+{{- else }}
+  ✓ RabbitMQ Message Broker (external: {{ .Values.rabbitmq.external.host }})
+{{- end }}
+{{- if .Values.mailpit.enabled }}
+  ✓ Mailpit SMTP Testing Server (internal)
+
+  Access Mailpit Web UI:
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ include "notification-system.fullname" . }}-mailpit 8025:8025
+  http://127.0.0.1:8025
+{{- end }}
+
+{{- if .Values.rabbitmq.enabled }}
+
+📡 Access RabbitMQ Management UI:
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ include "notification-system.fullname" . }}-rabbitmq 15672:15672
+  http://127.0.0.1:15672
+  Username: {{ .Values.rabbitmq.auth.username }}
+  Password: {{ .Values.rabbitmq.auth.password }}
+{{- end }}
+
+{{- if .Values.autoscaling.enabled }}
+
+⚡ Autoscaling is enabled:
+  Min replicas: {{ .Values.autoscaling.minReplicas }}
+  Max replicas: {{ .Values.autoscaling.maxReplicas }}
+{{- end }}
+
+📚 Quick Commands:
+  # Get all resources
+  kubectl get all -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+
+  # View events
+  kubectl get events -n {{ .Release.Namespace }} --sort-by='.lastTimestamp'
+
+  # Scale deployment
+  kubectl scale deployment {{ include "notification-system.fullname" . }} -n {{ .Release.Namespace }} --replicas=3
+
+🔧 For more information, visit:
+  - Documentation: https://github.com/torchizm/event-driven-notification-system
+  - Issues: https://github.com/torchizm/event-driven-notification-system/issues

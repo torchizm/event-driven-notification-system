@@ -143,7 +143,6 @@ func (r *notificationRepository) GetByID(ctx context.Context, id uuid.UUID) (*mo
 	return &notification, nil
 }
 
-
 // UpdateStatus updates the status of a notification
 func (r *notificationRepository) UpdateStatus(ctx context.Context, id uuid.UUID, input models.UpdateNotificationStatusInput) error {
 	// Update status, error_message, and external_id

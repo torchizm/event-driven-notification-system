@@ -1,0 +1,86 @@
+# Development values for event-driven-notification-system
+# Use all internal services for local development
+
+replicaCount: 1
+
+image:
+  repository: torchizm/event-driven-notification-system
+  pullPolicy: Always
+  tag: "latest"
+
+service:
+  type: NodePort
+  port: 3000
+
+ingress:
+  enabled: false
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+autoscaling:
+  enabled: false
+
+# Enable all internal services for development
+postgresql:
+  enabled: true
+  auth:
+    username: notification_user
+    password: dev_password
+    database: notification_db
+  primary:
+    persistence:
+      enabled: false  # Use emptyDir for faster restarts
+    resources:
+      limits:
+        cpu: 250m
+        memory: 256Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
+
+redis:
+  enabled: true
+  auth:
+    enabled: false
+  master:
+    persistence:
+      enabled: false
+    resources:
+      limits:
+        cpu: 100m
+        memory: 128Mi
+      requests:
+        cpu: 50m
+        memory: 64Mi
+
+rabbitmq:
+  enabled: true
+  auth:
+    username: notification_user
+    password: dev_password
+  persistence:
+    enabled: false
+  resources:
+    limits:
+      cpu: 250m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+# Enable Mailpit for testing emails
+mailpit:
+  enabled: true
+  resources:
+    limits:
+      cpu: 100m
+      memory: 128Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi

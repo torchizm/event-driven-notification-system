@@ -1,0 +1,235 @@
+# Default values for event-driven-notification-system
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+replicaCount: 1
+
+image:
+  repository: torchizm/event-driven-notification-system
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext:
+  fsGroup: 1000
+
+securityContext:
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+  runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 3000
+  targetPort: 3000
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+    # kubernetes.io/ingress.class: nginx
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: notification.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: notification-tls
+  #    hosts:
+  #      - notification.example.com
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Application configuration
+config:
+  port: 3000
+  runMigrations: true
+  migrationsPath: ./migrations
+
+# PostgreSQL configuration
+postgresql:
+  enabled: true
+  auth:
+    username: notification_user
+    password: notification_password
+    database: notification_db
+  primary:
+    persistence:
+      enabled: true
+      size: 8Gi
+      storageClass: ""
+    resources:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      requests:
+        cpu: 250m
+        memory: 256Mi
+  image:
+    repository: postgres
+    tag: "17-alpine"
+
+  # External PostgreSQL configuration (when enabled=false)
+  external:
+    host: ""
+    port: 5432
+    username: ""
+    password: ""
+    database: ""
+
+# Redis configuration
+redis:
+  enabled: true
+  auth:
+    enabled: false
+    password: ""
+  master:
+    persistence:
+      enabled: true
+      size: 2Gi
+      storageClass: ""
+    resources:
+      limits:
+        cpu: 250m
+        memory: 256Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
+  image:
+    repository: redis
+    tag: "7-alpine"
+
+  # External Redis configuration (when enabled=false)
+  external:
+    host: ""
+    port: 6379
+    password: ""
+    database: 0
+
+# RabbitMQ configuration
+rabbitmq:
+  enabled: true
+  auth:
+    username: notification_user
+    password: notification_password
+  persistence:
+    enabled: true
+    size: 8Gi
+    storageClass: ""
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+  image:
+    repository: rabbitmq
+    tag: "3-management-alpine"
+  service:
+    amqpPort: 5672
+    managementPort: 15672
+
+  # External RabbitMQ configuration (when enabled=false)
+  external:
+    host: ""
+    port: 5672
+    username: ""
+    password: ""
+    vhost: "/"
+
+# Mailpit configuration (optional SMTP testing server)
+mailpit:
+  enabled: false
+  resources:
+    limits:
+      cpu: 100m
+      memory: 128Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi
+  image:
+    repository: axllent/mailpit
+    tag: "latest"
+  service:
+    smtpPort: 1025
+    webPort: 8025
+
+# Environment variables for the application
+env:
+  # Database settings
+  DATABASE_MAX_CONNS: "25"
+  DATABASE_MIN_CONNS: "5"
+  DATABASE_MAX_CONN_LIFETIME: "3600"
+  DATABASE_MAX_CONN_IDLE_TIME: "1800"
+  DATABASE_HEALTH_CHECK_PERIOD: "60"
+
+  # Redis settings
+  REDIS_MAX_RETRIES: "3"
+  REDIS_POOL_SIZE: "10"
+  REDIS_MIN_IDLE_CONNS: "5"
+  REDIS_CONN_MAX_IDLE_TIME: "300"
+  REDIS_DIAL_TIMEOUT: "5"
+  REDIS_READ_TIMEOUT: "3"
+  REDIS_WRITE_TIMEOUT: "3"
+
+  # RabbitMQ settings
+  RABBITMQ_CONNECTION_NAME: "notification-system"
+  RABBITMQ_HEARTBEAT: "60"
+  RABBITMQ_CONNECTION_TIMEOUT: "30"
+  RABBITMQ_VHOST: "/"
+
+# Probes
+livenessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 5
+  timeoutSeconds: 3
+  successThreshold: 1
+  failureThreshold: 3

@@ -28,14 +28,14 @@ type Consumer struct {
 
 // ConsumerConfig holds the configuration for the consumer
 type ConsumerConfig struct {
-	Connection         *amqp.Connection
-	QueueName          string
-	Prefetch           int
-	NotificationRepo   repositories.NotificationRepository
-	ChannelNcnRepo     repositories.NotificationChannelNotificationRepository
-	SenderFactory      *services.SenderFactory
-	RateLimiter        *services.RateLimiter
-	MetricsService     *services.MetricsService
+	Connection       *amqp.Connection
+	QueueName        string
+	Prefetch         int
+	NotificationRepo repositories.NotificationRepository
+	ChannelNcnRepo   repositories.NotificationChannelNotificationRepository
+	SenderFactory    *services.SenderFactory
+	RateLimiter      *services.RateLimiter
+	MetricsService   *services.MetricsService
 }
 
 // NewConsumer creates a new RabbitMQ consumer
@@ -219,8 +219,8 @@ func (c *Consumer) processChannel(ctx context.Context, notification *models.Noti
 		log.Printf("[Consumer] WARNING: failed to update channel status to sending: %v", err)
 	}
 
-	// Get the appropriate sender for this channel type
-	sender, err := c.senderFactory.GetSender(channelNotif.Channel.Type)
+	// Create a sender with the channel's specific configuration
+	sender, err := c.createSenderForChannel(channelNotif.Channel)
 	if err != nil {
 		// Update channel status to 'failed'
 		errMsg := err.Error()
@@ -228,7 +228,7 @@ func (c *Consumer) processChannel(ctx context.Context, notification *models.Noti
 			Status:       models.ChannelStatusFailed,
 			ErrorMessage: &errMsg,
 		})
-		return fmt.Errorf("no sender for channel type %s: %w", channelNotif.Channel.Type, err)
+		return fmt.Errorf("failed to create sender for channel type %s: %w", channelNotif.Channel.Type, err)
 	}
 
 	// Validate recipients
@@ -277,6 +277,20 @@ func (c *Consumer) processChannel(ctx context.Context, notification *models.Noti
 	}
 
 	return nil
+}
+
+// createSenderForChannel creates a sender instance with the channel's specific configuration
+func (c *Consumer) createSenderForChannel(channel *models.NotificationChannel) (services.NotificationSender, error) {
+	switch channel.Type {
+	case models.NotificationTypeEmail:
+		return services.NewEmailSender(channel.Config), nil
+	case models.NotificationTypeSMS:
+		return services.NewSMSSender(channel.Config), nil
+	case models.NotificationTypeWebhook:
+		return services.NewWebhookSender(channel.Config), nil
+	default:
+		return nil, fmt.Errorf("unsupported channel type: %s", channel.Type)
+	}
 }
 
 // aggregateStatus determines the final notification status based on channel results

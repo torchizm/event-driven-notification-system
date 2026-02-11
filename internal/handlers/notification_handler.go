@@ -284,7 +284,6 @@ func (h *NotificationHandler) GetNotification(c fiber.Ctx) error {
 	return c.JSON(notification)
 }
 
-
 // GetNotificationsByBatchID handles GET /api/notifications/batch/:batchId
 // @Summary Get notifications by batch ID
 // @Description Retrieve all notifications created in a specific batch
@@ -342,8 +341,8 @@ func (h *NotificationHandler) GetNotificationsByBatchID(c fiber.Ctx) error {
 // @Router /notifications [get]
 func (h *NotificationHandler) ListNotifications(c fiber.Ctx) error {
 	filter := models.ListNotificationsFilter{
-		Limit:  20,  // default
-		Offset: 0,   // default
+		Limit:  20, // default
+		Offset: 0,  // default
 	}
 
 	// Parse query parameters

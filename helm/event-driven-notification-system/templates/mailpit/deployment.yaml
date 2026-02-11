@@ -1,0 +1,39 @@
+{{- if .Values.mailpit.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "notification-system.fullname" . }}-mailpit
+  labels:
+    {{- include "notification-system.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mailpit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "notification-system.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: mailpit
+  template:
+    metadata:
+      labels:
+        {{- include "notification-system.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: mailpit
+    spec:
+      containers:
+      - name: mailpit
+        image: "{{ .Values.mailpit.image.repository }}:{{ .Values.mailpit.image.tag }}"
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: smtp
+          containerPort: 1025
+          protocol: TCP
+        - name: web
+          containerPort: 8025
+          protocol: TCP
+        env:
+        - name: MP_SMTP_AUTH_ACCEPT_ANY
+          value: "1"
+        - name: MP_SMTP_AUTH_ALLOW_INSECURE
+          value: "1"
+        resources:
+          {{- toYaml .Values.mailpit.resources | nindent 12 }}
+{{- end }}

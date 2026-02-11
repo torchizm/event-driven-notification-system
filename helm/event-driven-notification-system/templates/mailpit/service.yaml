@@ -1,0 +1,23 @@
+{{- if .Values.mailpit.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "notification-system.fullname" . }}-mailpit
+  labels:
+    {{- include "notification-system.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mailpit
+spec:
+  type: ClusterIP
+  ports:
+  - name: smtp
+    port: 1025
+    targetPort: smtp
+    protocol: TCP
+  - name: web
+    port: 8025
+    targetPort: web
+    protocol: TCP
+  selector:
+    {{- include "notification-system.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: mailpit
+{{- end }}

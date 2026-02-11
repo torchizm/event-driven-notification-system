@@ -14,16 +14,16 @@ import (
 
 const (
 	// Redis keys for metrics
-	metricsKeyPrefix           = "metrics:"
-	metricsKeyTotalCreated     = metricsKeyPrefix + "total_created"
-	metricsKeyTotalSent        = metricsKeyPrefix + "total_sent"
-	metricsKeyTotalFailed      = metricsKeyPrefix + "total_failed"
-	metricsKeyLatencySum       = metricsKeyPrefix + "latency_sum"
-	metricsKeyLatencyCount     = metricsKeyPrefix + "latency_count"
-	metricsKeyLastMinute       = metricsKeyPrefix + "last_minute"
-	metricsKeyLastHour         = metricsKeyPrefix + "last_hour"
-	notificationStatusPrefix   = "notification:status:"
-	notificationCreatedAtKey   = "notification:created_at:"
+	metricsKeyPrefix         = "metrics:"
+	metricsKeyTotalCreated   = metricsKeyPrefix + "total_created"
+	metricsKeyTotalSent      = metricsKeyPrefix + "total_sent"
+	metricsKeyTotalFailed    = metricsKeyPrefix + "total_failed"
+	metricsKeyLatencySum     = metricsKeyPrefix + "latency_sum"
+	metricsKeyLatencyCount   = metricsKeyPrefix + "latency_count"
+	metricsKeyLastMinute     = metricsKeyPrefix + "last_minute"
+	metricsKeyLastHour       = metricsKeyPrefix + "last_hour"
+	notificationStatusPrefix = "notification:status:"
+	notificationCreatedAtKey = "notification:created_at:"
 )
 
 // MetricsService tracks and provides notification metrics
@@ -157,8 +157,8 @@ func (m *MetricsService) GetMetrics(ctx context.Context, queueDepth int) (*Metri
 		SuccessRate:      successRate,
 		AverageLatencyMs: avgLatency,
 		QueueDepth:       queueDepth,
-		LastMinuteRate:   float64(lastMinuteCount) / 60.0,  // per second
-		LastHourRate:     float64(lastHourCount) / 3600.0,   // per second
+		LastMinuteRate:   float64(lastMinuteCount) / 60.0, // per second
+		LastHourRate:     float64(lastHourCount) / 3600.0, // per second
 		Timestamp:        time.Now().UTC().Format(time.RFC3339),
 	}, nil
 }
