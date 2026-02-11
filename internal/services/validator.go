@@ -42,7 +42,7 @@ func NewNotificationValidator() *NotificationValidator {
 }
 
 // ValidateCreateInput validates a single notification creation input
-func (v *NotificationValidator) ValidateCreateInput(input models.CreateNotificationInput) error {
+func (v *NotificationValidator) ValidateCreateInput(input *models.CreateNotificationInput) error {
 	// Validate type
 	if !input.Type.Valid() {
 		return fmt.Errorf("invalid notification type: %s (must be email, sms, push, or webhook)", input.Type)
