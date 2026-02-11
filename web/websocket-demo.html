@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification System - Real-Time Updates</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .status-disconnected {
+            background: #fee;
+            color: #c00;
+        }
+
+        .status-connecting {
+            background: #fef3cd;
+            color: #856404;
+        }
+
+        .status-connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-disconnected .status-dot {
+            background: #c00;
+        }
+
+        .status-connecting .status-dot {
+            background: #ffc107;
+        }
+
+        .status-connected .status-dot {
+            background: #28a745;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .updates-container {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 300px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .update-item {
+            background: white;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .update-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-right: 10px;
+        }
+
+        .status-pending {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status-processing {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .status-sent {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-failed {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .update-time {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        .update-message {
+            margin-top: 8px;
+            color: #555;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .info-box p {
+            font-size: 13px;
+            color: #1565c0;
+            margin-bottom: 8px;
+        }
+
+        .info-box code {
+            background: rgba(33, 150, 243, 0.1);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔔 Notification System</h1>
+            <p>Real-Time WebSocket Updates Demo</p>
+        </div>
+
+        <div class="content">
+            <!-- Connection Section -->
+            <div class="section">
+                <div class="section-title">
+                    <span>Connection</span>
+                    <span class="status-indicator status-disconnected" id="statusIndicator">
+                        <span class="status-dot"></span>
+                        <span id="statusText">Disconnected</span>
+                    </span>
+                </div>
+
+                <div class="info-box">
+                    <p><strong>How to test:</strong></p>
+                    <p>1. Create a notification via API: <code>POST /api/notifications</code></p>
+                    <p>2. Copy the notification ID from response</p>
+                    <p>3. Paste it below and click "Connect"</p>
+                    <p>4. Watch real-time status updates as the notification is processed!</p>
+                </div>
+
+                <div class="input-group">
+                    <input
+                        type="text"
+                        id="notificationId"
+                        placeholder="Enter notification ID (UUID)"
+                        value=""
+                    >
+                    <button class="btn btn-primary" id="connectBtn" onclick="connect()">
+                        Connect
+                    </button>
+                    <button class="btn btn-danger" id="disconnectBtn" onclick="disconnect()" style="display: none;">
+                        Disconnect
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistics Section -->
+            <div class="section" id="statsSection" style="display: none;">
+                <div class="section-title">Statistics</div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalUpdates">0</div>
+                        <div class="stat-label">Total Updates</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="currentStatus">-</div>
+                        <div class="stat-label">Current Status</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="connectedTime">0s</div>
+                        <div class="stat-label">Connected Time</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Updates Section -->
+            <div class="section">
+                <div class="section-title">Real-Time Updates</div>
+                <div class="updates-container" id="updatesContainer">
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2a8 8 0 100-16 8 8 0 000 16zm-1-5h2v2h-2v-2zm0-8h2v6h-2V7z"/>
+                        </svg>
+                        <p>No updates yet</p>
+                        <p style="font-size: 12px; margin-top: 10px;">Connect to a notification to see real-time updates</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let updates = [];
+        let connectedTimestamp = null;
+        let timerInterval = null;
+
+        function updateStatus(status, text) {
+            const indicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+
+            indicator.className = `status-indicator status-${status}`;
+            statusText.textContent = text;
+        }
+
+        function updateStats() {
+            document.getElementById('totalUpdates').textContent = updates.length;
+
+            if (updates.length > 0) {
+                const lastUpdate = updates[updates.length - 1];
+                document.getElementById('currentStatus').textContent = lastUpdate.status || '-';
+            }
+        }
+
+        function startTimer() {
+            connectedTimestamp = Date.now();
+            timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - connectedTimestamp) / 1000);
+                document.getElementById('connectedTime').textContent = `${elapsed}s`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function addUpdate(update) {
+            updates.push(update);
+
+            const container = document.getElementById('updatesContainer');
+
+            // Remove empty state if it exists
+            if (container.querySelector('.empty-state')) {
+                container.innerHTML = '';
+            }
+
+            // Create update element
+            const updateEl = document.createElement('div');
+            updateEl.className = 'update-item';
+
+            const statusClass = `status-${update.status.replace('_', '-')}`;
+            const time = new Date(update.timestamp).toLocaleTimeString();
+
+            updateEl.innerHTML = `
+                <div>
+                    <span class="update-status ${statusClass}">${update.status}</span>
+                    ${update.channel ? `<strong>${update.channel}</strong>` : ''}
+                </div>
+                ${update.message ? `<div class="update-message">${update.message}</div>` : ''}
+                <div class="update-time">⏱️ ${time}</div>
+            `;
+
+            container.insertBefore(updateEl, container.firstChild);
+
+            // Update stats
+            updateStats();
+
+            // Show stats section
+            document.getElementById('statsSection').style.display = 'block';
+        }
+
+        function connect() {
+            const notificationId = document.getElementById('notificationId').value.trim();
+
+            if (!notificationId) {
+                alert('Please enter a notification ID');
+                return;
+            }
+
+            // Validate UUID format (basic check)
+            const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+            if (!uuidRegex.test(notificationId)) {
+                alert('Invalid notification ID format. Please enter a valid UUID.');
+                return;
+            }
+
+            updateStatus('connecting', 'Connecting...');
+
+            const wsUrl = `ws://localhost:3001/ws/notifications/${notificationId}`;
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                updateStatus('connected', 'Connected');
+                document.getElementById('connectBtn').style.display = 'none';
+                document.getElementById('disconnectBtn').style.display = 'inline-block';
+                document.getElementById('notificationId').disabled = true;
+                startTimer();
+            };
+
+            ws.onmessage = (event) => {
+                console.log('Message received:', event.data);
+                const data = JSON.parse(event.data);
+
+                // Handle initial status message
+                if (data.type === 'initial_status') {
+                    addUpdate({
+                        status: data.status,
+                        message: 'Initial status received',
+                        timestamp: new Date().toISOString()
+                    });
+                } else {
+                    // Handle notification update
+                    addUpdate(data);
+                }
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                updateStatus('disconnected', 'Error');
+                alert('WebSocket connection error. Please check if the notification ID exists.');
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                updateStatus('disconnected', 'Disconnected');
+                document.getElementById('connectBtn').style.display = 'inline-block';
+                document.getElementById('disconnectBtn').style.display = 'none';
+                document.getElementById('notificationId').disabled = false;
+                stopTimer();
+            };
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        // Handle Enter key in input
+        document.getElementById('notificationId').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !ws) {
+                connect();
+            }
+        });
+
+        // Example notification ID for testing
+        // You can uncomment this and replace with an actual ID for quick testing
+        // document.getElementById('notificationId').value = 'a5157668-7a2e-4c9b-81c2-2de95d97b89d';
+    </script>
+</body>
+</html>

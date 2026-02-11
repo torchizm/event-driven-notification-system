@@ -128,6 +128,10 @@ func main() {
 	rateLimiter := services.NewRateLimiter(redisClient)
 	log.Println("Rate limiter initialized")
 
+	// Initialize metrics service
+	metricsService := services.NewMetricsService(redisClient)
+	log.Println("Metrics service initialized")
+
 	// Initialize RabbitMQ producer
 	producerConfig := queue.ProducerConfig{
 		Connection:   rabbitMQConn,
@@ -151,6 +155,7 @@ func main() {
 		ChannelNcnRepo:   channelNcnRepo,
 		SenderFactory:    senderFactory,
 		RateLimiter:      rateLimiter,
+		MetricsService:   metricsService,
 	}
 	consumer, err := queue.NewConsumer(consumerConfig)
 	if err != nil {
@@ -178,8 +183,10 @@ func main() {
 	log.Println("Notification validator initialized")
 
 	// Initialize handlers
-	notificationHandler := handlers.NewNotificationHandler(notificationRepo, channelNcnRepo, producer, validator)
+	notificationHandler := handlers.NewNotificationHandler(notificationRepo, channelNcnRepo, producer, validator, metricsService)
 	channelHandler := handlers.NewNotificationChannelHandler(channelRepo)
+	metricsHandler := handlers.NewMetricsHandler(metricsService, rabbitMQConn)
+	websocketHandler := handlers.NewWebSocketHandler(metricsService)
 
 	// Initialize Fiber app with custom error handler
 	app := fiber.New(fiber.Config{
@@ -227,7 +234,7 @@ func main() {
 	})
 
 	// Setup API routes
-	routes.SetupRoutes(app, notificationHandler, channelHandler)
+	routes.SetupRoutes(app, notificationHandler, channelHandler, metricsHandler, websocketHandler)
 
 	// Setup graceful shutdown
 	quit := make(chan os.Signal, 1)
