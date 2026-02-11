@@ -75,8 +75,8 @@ func (r *notificationChannelNotificationRepository) GetByNotificationID(ctx cont
 			ncn.sent_at, ncn.failed_at, ncn.error_message, ncn.retry_count,
 			ncn.created_at, ncn.updated_at,
 			nc.id, nc.name, nc.type, nc.provider, nc.config, nc.is_active,
-			nc.is_default, nc.priority, nc.rate_limit_per_min, nc.max_retries,
-			nc.retry_delay_ms, nc.created_at, nc.updated_at
+			nc.is_default, nc.priority, nc.rate_limit_per_min, nc.rate_limit_per_sec,
+			nc.max_retries, nc.retry_delay_ms, nc.created_at, nc.updated_at
 		FROM notification_channels_notifications ncn
 		JOIN notification_channels nc ON ncn.channel_id = nc.id
 		WHERE ncn.notification_id = $1
@@ -115,6 +115,7 @@ func (r *notificationChannelNotificationRepository) GetByNotificationID(ctx cont
 			&nc.IsDefault,
 			&nc.Priority,
 			&nc.RateLimitPerMin,
+			&nc.RateLimitPerSec,
 			&nc.MaxRetries,
 			&nc.RetryDelayMs,
 			&nc.CreatedAt,
@@ -144,8 +145,8 @@ func (r *notificationChannelNotificationRepository) GetPendingByNotificationID(c
 			ncn.sent_at, ncn.failed_at, ncn.error_message, ncn.retry_count,
 			ncn.created_at, ncn.updated_at,
 			nc.id, nc.name, nc.type, nc.provider, nc.config, nc.is_active,
-			nc.is_default, nc.priority, nc.rate_limit_per_min, nc.max_retries,
-			nc.retry_delay_ms, nc.created_at, nc.updated_at
+			nc.is_default, nc.priority, nc.rate_limit_per_min, nc.rate_limit_per_sec,
+			nc.max_retries, nc.retry_delay_ms, nc.created_at, nc.updated_at
 		FROM notification_channels_notifications ncn
 		JOIN notification_channels nc ON ncn.channel_id = nc.id
 		WHERE ncn.notification_id = $1 AND ncn.status = $2
@@ -184,6 +185,7 @@ func (r *notificationChannelNotificationRepository) GetPendingByNotificationID(c
 			&nc.IsDefault,
 			&nc.Priority,
 			&nc.RateLimitPerMin,
+			&nc.RateLimitPerSec,
 			&nc.MaxRetries,
 			&nc.RetryDelayMs,
 			&nc.CreatedAt,

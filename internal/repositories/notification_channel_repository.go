@@ -50,10 +50,10 @@ func (r *notificationChannelRepository) Create(ctx context.Context, input models
 	query := `
 		INSERT INTO notification_channels (
 			name, type, provider, config, is_active, is_default,
-			priority, rate_limit_per_min, max_retries, retry_delay_ms
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+			priority, rate_limit_per_min, rate_limit_per_sec, max_retries, retry_delay_ms
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		RETURNING id, name, type, provider, config, is_active, is_default,
-			priority, rate_limit_per_min, max_retries, retry_delay_ms,
+			priority, rate_limit_per_min, rate_limit_per_sec, max_retries, retry_delay_ms,
 			created_at, updated_at
 	`
 
@@ -69,6 +69,7 @@ func (r *notificationChannelRepository) Create(ctx context.Context, input models
 		input.IsDefault,
 		input.Priority,
 		input.RateLimitPerMin,
+		input.RateLimitPerSec,
 		input.MaxRetries,
 		input.RetryDelayMs,
 	).Scan(
@@ -81,6 +82,7 @@ func (r *notificationChannelRepository) Create(ctx context.Context, input models
 		&channel.IsDefault,
 		&channel.Priority,
 		&channel.RateLimitPerMin,
+		&channel.RateLimitPerSec,
 		&channel.MaxRetries,
 		&channel.RetryDelayMs,
 		&channel.CreatedAt,
@@ -98,7 +100,7 @@ func (r *notificationChannelRepository) Create(ctx context.Context, input models
 func (r *notificationChannelRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.NotificationChannel, error) {
 	query := `
 		SELECT id, name, type, provider, config, is_active, is_default,
-			priority, rate_limit_per_min, max_retries, retry_delay_ms,
+			priority, rate_limit_per_min, rate_limit_per_sec, max_retries, retry_delay_ms,
 			created_at, updated_at
 		FROM notification_channels
 		WHERE id = $1
@@ -115,6 +117,7 @@ func (r *notificationChannelRepository) GetByID(ctx context.Context, id uuid.UUI
 		&channel.IsDefault,
 		&channel.Priority,
 		&channel.RateLimitPerMin,
+		&channel.RateLimitPerSec,
 		&channel.MaxRetries,
 		&channel.RetryDelayMs,
 		&channel.CreatedAt,
@@ -135,7 +138,7 @@ func (r *notificationChannelRepository) GetByID(ctx context.Context, id uuid.UUI
 func (r *notificationChannelRepository) GetByType(ctx context.Context, notificationType models.NotificationType) ([]*models.NotificationChannel, error) {
 	query := `
 		SELECT id, name, type, provider, config, is_active, is_default,
-			priority, rate_limit_per_min, max_retries, retry_delay_ms,
+			priority, rate_limit_per_min, rate_limit_per_sec, max_retries, retry_delay_ms,
 			created_at, updated_at
 		FROM notification_channels
 		WHERE type = $1 AND is_active = true
@@ -183,7 +186,7 @@ func (r *notificationChannelRepository) GetByType(ctx context.Context, notificat
 func (r *notificationChannelRepository) GetDefault(ctx context.Context, notificationType models.NotificationType) (*models.NotificationChannel, error) {
 	query := `
 		SELECT id, name, type, provider, config, is_active, is_default,
-			priority, rate_limit_per_min, max_retries, retry_delay_ms,
+			priority, rate_limit_per_min, rate_limit_per_sec, max_retries, retry_delay_ms,
 			created_at, updated_at
 		FROM notification_channels
 		WHERE type = $1 AND is_default = true AND is_active = true
@@ -201,6 +204,7 @@ func (r *notificationChannelRepository) GetDefault(ctx context.Context, notifica
 		&channel.IsDefault,
 		&channel.Priority,
 		&channel.RateLimitPerMin,
+		&channel.RateLimitPerSec,
 		&channel.MaxRetries,
 		&channel.RetryDelayMs,
 		&channel.CreatedAt,
@@ -221,7 +225,7 @@ func (r *notificationChannelRepository) GetDefault(ctx context.Context, notifica
 func (r *notificationChannelRepository) GetActive(ctx context.Context) ([]*models.NotificationChannel, error) {
 	query := `
 		SELECT id, name, type, provider, config, is_active, is_default,
-			priority, rate_limit_per_min, max_retries, retry_delay_ms,
+			priority, rate_limit_per_min, rate_limit_per_sec, max_retries, retry_delay_ms,
 			created_at, updated_at
 		FROM notification_channels
 		WHERE is_active = true
@@ -278,11 +282,12 @@ func (r *notificationChannelRepository) Update(ctx context.Context, id uuid.UUID
 			is_default = COALESCE($6, is_default),
 			priority = COALESCE($7, priority),
 			rate_limit_per_min = COALESCE($8, rate_limit_per_min),
-			max_retries = COALESCE($9, max_retries),
-			retry_delay_ms = COALESCE($10, retry_delay_ms)
-		WHERE id = $11
+			rate_limit_per_sec = COALESCE($9, rate_limit_per_sec),
+			max_retries = COALESCE($10, max_retries),
+			retry_delay_ms = COALESCE($11, retry_delay_ms)
+		WHERE id = $12
 		RETURNING id, name, type, provider, config, is_active, is_default,
-			priority, rate_limit_per_min, max_retries, retry_delay_ms,
+			priority, rate_limit_per_min, rate_limit_per_sec, max_retries, retry_delay_ms,
 			created_at, updated_at
 	`
 
@@ -298,6 +303,7 @@ func (r *notificationChannelRepository) Update(ctx context.Context, id uuid.UUID
 		input.IsDefault,
 		input.Priority,
 		input.RateLimitPerMin,
+		input.RateLimitPerSec,
 		input.MaxRetries,
 		input.RetryDelayMs,
 		id,
@@ -311,6 +317,7 @@ func (r *notificationChannelRepository) Update(ctx context.Context, id uuid.UUID
 		&channel.IsDefault,
 		&channel.Priority,
 		&channel.RateLimitPerMin,
+		&channel.RateLimitPerSec,
 		&channel.MaxRetries,
 		&channel.RetryDelayMs,
 		&channel.CreatedAt,
