@@ -32,15 +32,15 @@ func (nt NotificationType) Valid() bool {
 type NotificationStatus string
 
 const (
-	NotificationStatusPending      NotificationStatus = "pending"
-	NotificationStatusQueued       NotificationStatus = "queued"
-	NotificationStatusProcessing   NotificationStatus = "processing"
-	NotificationStatusSending      NotificationStatus = "sending"
-	NotificationStatusSent         NotificationStatus = "sent"
+	NotificationStatusPending       NotificationStatus = "pending"
+	NotificationStatusQueued        NotificationStatus = "queued"
+	NotificationStatusProcessing    NotificationStatus = "processing"
+	NotificationStatusSending       NotificationStatus = "sending"
+	NotificationStatusSent          NotificationStatus = "sent"
 	NotificationStatusPartiallySent NotificationStatus = "partially_sent"
-	NotificationStatusFailed       NotificationStatus = "failed"
-	NotificationStatusRetrying     NotificationStatus = "retrying"
-	NotificationStatusCanceled     NotificationStatus = "canceled"
+	NotificationStatusFailed        NotificationStatus = "failed"
+	NotificationStatusRetrying      NotificationStatus = "retrying"
+	NotificationStatusCanceled      NotificationStatus = "canceled"
 )
 
 // Valid checks if the notification status is valid
@@ -98,23 +98,23 @@ func (j *JSONB) Scan(value interface{}) error {
 
 // Notification represents a notification to be sent through channels
 type Notification struct {
-	ID           uuid.UUID            `json:"id"`
-	BatchID      *uuid.UUID           `json:"batch_id,omitempty"`
-	Type         NotificationType     `json:"type"`
-	Subject      string               `json:"subject"`
-	Body         string               `json:"body"`
-	Metadata     JSONB                `json:"metadata,omitempty"`
-	Status       NotificationStatus   `json:"status"`
-	Priority     NotificationPriority `json:"priority"`
-	ScheduledAt  *time.Time           `json:"scheduled_at,omitempty"`
-	SentAt       *time.Time           `json:"sent_at,omitempty"`
-	FailedAt     *time.Time           `json:"failed_at,omitempty"`
-	RetryCount   int                  `json:"retry_count"`
-	MaxRetries   int                  `json:"max_retries"`
-	ErrorMessage *string              `json:"error_message,omitempty"`
-	ExternalID   *string              `json:"external_id,omitempty"`
-	CreatedAt    time.Time            `json:"created_at"`
-	UpdatedAt    time.Time            `json:"updated_at"`
+	ID           uuid.UUID             `json:"id"`
+	BatchID      *uuid.UUID            `json:"batch_id,omitempty"`
+	Type         NotificationType      `json:"type"`
+	Subject      string                `json:"subject"`
+	Body         string                `json:"body"`
+	Metadata     JSONB                 `json:"metadata,omitempty"`
+	Status       NotificationStatus    `json:"status"`
+	Priority     NotificationPriority  `json:"priority"`
+	ScheduledAt  *time.Time            `json:"scheduled_at,omitempty"`
+	SentAt       *time.Time            `json:"sent_at,omitempty"`
+	FailedAt     *time.Time            `json:"failed_at,omitempty"`
+	RetryCount   int                   `json:"retry_count"`
+	MaxRetries   int                   `json:"max_retries"`
+	ErrorMessage *string               `json:"error_message,omitempty"`
+	ExternalID   *string               `json:"external_id,omitempty"`
+	CreatedAt    time.Time             `json:"created_at"`
+	UpdatedAt    time.Time             `json:"updated_at"`
 	Channels     []NotificationChannel `json:"channels,omitempty"` // Loaded from junction table
 }
 
@@ -126,15 +126,15 @@ type NotificationChannelInput struct {
 
 // CreateNotificationInput represents the input for creating a new notification
 type CreateNotificationInput struct {
-	BatchID     *uuid.UUID                  `json:"batch_id,omitempty"`
-	Type        NotificationType            `json:"type" validate:"required"`
-	Subject     string                      `json:"subject" validate:"required"`
-	Body        string                      `json:"body" validate:"required"`
-	Metadata    JSONB                       `json:"metadata,omitempty"`
-	Priority    NotificationPriority        `json:"priority"`
-	ScheduledAt *time.Time                  `json:"scheduled_at,omitempty"`
-	MaxRetries  int                         `json:"max_retries"`
-	Channels    []NotificationChannelInput  `json:"channels" validate:"required,min=1"`
+	BatchID     *uuid.UUID                 `json:"batch_id,omitempty"`
+	Type        NotificationType           `json:"type" validate:"required"`
+	Subject     string                     `json:"subject" validate:"required"`
+	Body        string                     `json:"body" validate:"required"`
+	Metadata    JSONB                      `json:"metadata,omitempty"`
+	Priority    NotificationPriority       `json:"priority"`
+	ScheduledAt *time.Time                 `json:"scheduled_at,omitempty"`
+	MaxRetries  int                        `json:"max_retries"`
+	Channels    []NotificationChannelInput `json:"channels" validate:"required,min=1"`
 }
 
 // CreateBatchNotificationInput represents the input for creating multiple notifications
@@ -144,10 +144,10 @@ type CreateBatchNotificationInput struct {
 
 // BatchNotificationResponse represents the response for batch creation
 type BatchNotificationResponse struct {
-	TotalCreated int                `json:"total_created"`
-	TotalQueued  int                `json:"total_queued"`
-	IDs          []uuid.UUID        `json:"ids"`
-	Errors       []BatchError       `json:"errors,omitempty"`
+	TotalCreated int          `json:"total_created"`
+	TotalQueued  int          `json:"total_queued"`
+	IDs          []uuid.UUID  `json:"ids"`
+	Errors       []BatchError `json:"errors,omitempty"`
 }
 
 // BatchError represents an error for a specific notification in a batch

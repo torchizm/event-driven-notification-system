@@ -265,14 +265,14 @@ jobs:
           curl -L https://github.com/golang-migrate/migrate/releases/download/v4.17.0/migrate.linux-amd64.tar.gz | tar xvz
           sudo mv migrate /usr/local/bin/
 
-          # Rollback last migration
+          # Rollback last migration (migration 7: remove_user_id)
           migrate -path ./migrations -database "pgx5://notification_user:notification_password@localhost:5432/notification_db?sslmode=disable" down 1
 
-          # Verify junction table is gone
-          if psql -h localhost -U notification_user -d notification_db -c "\d notification_channels_notifications" 2>&1 | grep -q "Did not find"; then
-            echo "✓ Rollback successful - junction table removed"
+          # Verify user_id column was restored
+          if psql -h localhost -U notification_user -d notification_db -c "\d notifications" 2>&1 | grep -q "user_id"; then
+            echo "✓ Rollback successful - user_id column restored"
           else
-            echo "❌ FAIL: Junction table still exists after rollback"
+            echo "❌ FAIL: user_id column was not restored after rollback"
             exit 1
           fi
 

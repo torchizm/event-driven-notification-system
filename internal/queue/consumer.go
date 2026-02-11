@@ -28,14 +28,14 @@ type Consumer struct {
 
 // ConsumerConfig holds the configuration for the consumer
 type ConsumerConfig struct {
-	Connection         *amqp.Connection
-	QueueName          string
-	Prefetch           int
-	NotificationRepo   repositories.NotificationRepository
-	ChannelNcnRepo     repositories.NotificationChannelNotificationRepository
-	SenderFactory      *services.SenderFactory
-	RateLimiter        *services.RateLimiter
-	MetricsService     *services.MetricsService
+	Connection       *amqp.Connection
+	QueueName        string
+	Prefetch         int
+	NotificationRepo repositories.NotificationRepository
+	ChannelNcnRepo   repositories.NotificationChannelNotificationRepository
+	SenderFactory    *services.SenderFactory
+	RateLimiter      *services.RateLimiter
+	MetricsService   *services.MetricsService
 }
 
 // NewConsumer creates a new RabbitMQ consumer
