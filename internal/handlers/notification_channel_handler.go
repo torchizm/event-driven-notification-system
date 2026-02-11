@@ -20,6 +20,13 @@ func NewNotificationChannelHandler(repo repositories.NotificationChannelReposito
 }
 
 // ListChannels handles GET /api/channels
+// @Summary List all active channels
+// @Description Get all active notification channels
+// @Tags Channels
+// @Produce json
+// @Success 200 {object} object{channels=[]models.NotificationChannel} "List of active channels"
+// @Failure 500 {object} object{error=string} "Internal server error"
+// @Router /channels [get]
 func (h *NotificationChannelHandler) ListChannels(c fiber.Ctx) error {
 	channels, err := h.repo.GetActive(c.Context())
 	if err != nil {
@@ -42,6 +49,16 @@ func (h *NotificationChannelHandler) ListChannels(c fiber.Ctx) error {
 }
 
 // CreateChannel handles POST /api/channels
+// @Summary Create a new notification channel
+// @Description Create a channel for sending notifications (Email, SMS, Webhook)
+// @Tags Channels
+// @Accept json
+// @Produce json
+// @Param channel body models.CreateNotificationChannelInput true "Channel configuration"
+// @Success 201 {object} models.NotificationChannel "Channel created successfully"
+// @Failure 400 {object} object{error=string} "Invalid request body or validation error"
+// @Failure 500 {object} object{error=string} "Internal server error"
+// @Router /channels [post]
 func (h *NotificationChannelHandler) CreateChannel(c fiber.Ctx) error {
 	var input models.CreateNotificationChannelInput
 	if err := c.Bind().JSON(&input); err != nil {
@@ -91,6 +108,16 @@ func (h *NotificationChannelHandler) CreateChannel(c fiber.Ctx) error {
 }
 
 // GetChannel handles GET /api/channels/:id
+// @Summary Get a channel by ID
+// @Description Retrieve a single notification channel by its UUID
+// @Tags Channels
+// @Produce json
+// @Param id path string true "Channel ID (UUID)"
+// @Success 200 {object} models.NotificationChannel "Channel found"
+// @Failure 400 {object} object{error=string} "Invalid channel ID format"
+// @Failure 404 {object} object{error=string} "Channel not found"
+// @Failure 500 {object} object{error=string} "Internal server error"
+// @Router /channels/{id} [get]
 func (h *NotificationChannelHandler) GetChannel(c fiber.Ctx) error {
 	idParam := c.Params("id")
 	id, err := uuid.Parse(idParam)
@@ -123,6 +150,19 @@ func (h *NotificationChannelHandler) GetChannel(c fiber.Ctx) error {
 }
 
 // UpdateChannel handles PUT /api/channels/:id
+// @Summary Update a channel
+// @Description Update an existing notification channel's configuration
+// @Tags Channels
+// @Accept json
+// @Produce json
+// @Param id path string true "Channel ID (UUID)"
+// @Param channel body models.UpdateNotificationChannelInput true "Updated channel configuration"
+// @Success 200 {object} models.NotificationChannel "Channel updated successfully"
+// @Failure 400 {object} object{error=string} "Invalid request body or validation error"
+// @Failure 404 {object} object{error=string} "Channel not found"
+// @Failure 409 {object} object{error=string} "Conflict (e.g., duplicate name)"
+// @Failure 500 {object} object{error=string} "Internal server error"
+// @Router /channels/{id} [put]
 func (h *NotificationChannelHandler) UpdateChannel(c fiber.Ctx) error {
 	idParam := c.Params("id")
 	id, err := uuid.Parse(idParam)
@@ -177,6 +217,16 @@ func (h *NotificationChannelHandler) UpdateChannel(c fiber.Ctx) error {
 }
 
 // DeleteChannel handles DELETE /api/channels/:id
+// @Summary Delete a channel
+// @Description Soft delete a notification channel (marks as inactive)
+// @Tags Channels
+// @Produce json
+// @Param id path string true "Channel ID (UUID)"
+// @Success 204 "Channel deleted successfully (no content)"
+// @Failure 400 {object} object{error=string} "Invalid channel ID format"
+// @Failure 404 {object} object{error=string} "Channel not found"
+// @Failure 500 {object} object{error=string} "Internal server error"
+// @Router /channels/{id} [delete]
 func (h *NotificationChannelHandler) DeleteChannel(c fiber.Ctx) error {
 	idParam := c.Params("id")
 	id, err := uuid.Parse(idParam)

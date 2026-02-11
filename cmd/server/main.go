@@ -20,8 +20,31 @@ import (
 	"torchizm/event-driven-notification-system/internal/services"
 	customerrors "torchizm/event-driven-notification-system/pkg/errors"
 	"torchizm/event-driven-notification-system/routes"
+
+	_ "torchizm/event-driven-notification-system/docs" // Import generated docs
 )
 
+// @title Event-Driven Notification System API
+// @version 1.0
+// @description Production-ready notification delivery system with multi-channel support, rate limiting, and real-time updates
+// @description
+// @description Features:
+// @description - Multi-channel delivery (Email, SMS, Webhook)
+// @description - Priority-based queue processing
+// @description - Rate limiting per channel
+// @description - Real-time metrics and monitoring
+// @description - WebSocket live updates
+// @description - Batch notification creation
+// @description
+// @termsOfService http://swagger.io/terms/
+// @contact.name API Support
+// @contact.email ismail.koc1@proton.me
+// @license.name MIT
+// @license.url https://opensource.org/licenses/MIT
+// @BasePath /api
+// @schemes http https
+// @produce json
+// @consumes json
 func main() {
 	// Load environment variables
 	err := godotenv.Load()

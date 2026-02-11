@@ -1,0 +1,1076 @@
+{
+    "produces": [
+        "application/json"
+    ],
+    "schemes": [
+        "http",
+        "https"
+    ],
+    "swagger": "2.0",
+    "info": {
+        "description": "Production-ready notification delivery system with multi-channel support, rate limiting, and real-time updates\n\nFeatures:\n- Multi-channel delivery (Email, SMS, Webhook)\n- Priority-based queue processing\n- Rate limiting per channel\n- Real-time metrics and monitoring\n- WebSocket live updates\n- Batch notification creation\n",
+        "title": "Event-Driven Notification System API",
+        "termsOfService": "http://swagger.io/terms/",
+        "contact": {
+            "name": "API Support",
+            "email": "ismail.koc1@proton.me"
+        },
+        "license": {
+            "name": "MIT",
+            "url": "https://opensource.org/licenses/MIT"
+        },
+        "version": "1.0"
+    },
+    "basePath": "/api",
+    "paths": {
+        "/channels": {
+            "get": {
+                "description": "Get all active notification channels",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Channels"
+                ],
+                "summary": "List all active channels",
+                "responses": {
+                    "200": {
+                        "description": "List of active channels",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "channels": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannel"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Create a channel for sending notifications (Email, SMS, Webhook)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Channels"
+                ],
+                "summary": "Create a new notification channel",
+                "parameters": [
+                    {
+                        "description": "Channel configuration",
+                        "name": "channel",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.CreateNotificationChannelInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Channel created successfully",
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannel"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or validation error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/channels/{id}": {
+            "get": {
+                "description": "Retrieve a single notification channel by its UUID",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Channels"
+                ],
+                "summary": "Get a channel by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Channel ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Channel found",
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannel"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid channel ID format",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Channel not found",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "description": "Update an existing notification channel's configuration",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Channels"
+                ],
+                "summary": "Update a channel",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Channel ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Updated channel configuration",
+                        "name": "channel",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.UpdateNotificationChannelInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Channel updated successfully",
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannel"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or validation error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Channel not found",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict (e.g., duplicate name)",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Soft delete a notification channel (marks as inactive)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Channels"
+                ],
+                "summary": "Delete a channel",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Channel ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Channel deleted successfully (no content)"
+                    },
+                    "400": {
+                        "description": "Invalid channel ID format",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Channel not found",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/metrics": {
+            "get": {
+                "description": "Retrieve real-time system metrics including queue depth, success rates, latency, and throughput",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Monitoring"
+                ],
+                "summary": "Get system metrics",
+                "responses": {
+                    "200": {
+                        "description": "System metrics",
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_services.Metrics"
+                        }
+                    },
+                    "500": {
+                        "description": "Failed to retrieve metrics",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications": {
+            "get": {
+                "description": "Get paginated list of notifications with optional filtering by status, type, and priority",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "List notifications with filters",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter by status (pending, processing, sent, failed, partially_sent, retrying, canceled)",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by type (email, sms, webhook)",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by priority (low, normal, high, critical)",
+                        "name": "priority",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of results per page (default: 20, max: 100)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Offset for pagination (default: 0)",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of notifications with pagination",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "limit": {
+                                    "type": "integer"
+                                },
+                                "notifications": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.Notification"
+                                    }
+                                },
+                                "offset": {
+                                    "type": "integer"
+                                },
+                                "total": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid query parameters",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Create a single notification and queue it for asynchronous processing through configured channels",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Create a new notification",
+                "parameters": [
+                    {
+                        "description": "Notification details",
+                        "name": "notification",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.CreateNotificationInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Notification created successfully",
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.Notification"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request body or validation error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/batch": {
+            "post": {
+                "description": "Create 1-1000 notifications in a single request with partial success support",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Create multiple notifications in batch",
+                "parameters": [
+                    {
+                        "description": "Batch of notifications (1-1000)",
+                        "name": "batch",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.CreateBatchNotificationInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "All notifications created successfully",
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.BatchNotificationResponse"
+                        }
+                    },
+                    "207": {
+                        "description": "Partial success - some notifications failed",
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.BatchNotificationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Too many notifications in batch",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                },
+                                "max": {
+                                    "type": "integer"
+                                },
+                                "requested": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/batch/{batchId}": {
+            "get": {
+                "description": "Retrieve all notifications created in a specific batch",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Get notifications by batch ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Batch ID (UUID)",
+                        "name": "batchId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Batch notifications",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "batch_id": {
+                                    "type": "string"
+                                },
+                                "count": {
+                                    "type": "integer"
+                                },
+                                "notifications": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.Notification"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid batch ID format",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/{id}": {
+            "get": {
+                "description": "Retrieve a single notification by its UUID",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Get a notification by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Notification ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Notification found",
+                        "schema": {
+                            "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.Notification"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid notification ID format",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Notification not found",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "torchizm_event-driven-notification-system_internal_models.BatchError": {
+            "type": "object",
+            "properties": {
+                "index": {
+                    "type": "integer"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "torchizm_event-driven-notification-system_internal_models.BatchNotificationResponse": {
+            "type": "object",
+            "properties": {
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.BatchError"
+                    }
+                },
+                "ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "total_created": {
+                    "type": "integer"
+                },
+                "total_queued": {
+                    "type": "integer"
+                }
+            }
+        },
+        "torchizm_event-driven-notification-system_internal_models.CreateBatchNotificationInput": {
+            "type": "object",
+            "required": [
+                "notifications"
+            ],
+            "properties": {
+                "notifications": {
+                    "type": "array",
+                    "maxItems": 1000,
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.CreateNotificationInput"
+                    }
+                }
+            }
+        },
+        "torchizm_event-driven-notification-system_internal_models.CreateNotificationChannelInput": {
+            "type": "object",
+            "required": [
+                "config",
+                "name",
+                "provider",
+                "type"
+            ],
+            "properties": {
+                "config": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "is_default": {
+                    "type": "boolean"
+                },
+                "max_retries": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "priority": {
+                    "type": "integer"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "rate_limit_per_min": {
+                    "type": "integer"
+                },
+                "rate_limit_per_sec": {
+                    "description": "Max messages per second (0 = unlimited)",
+                    "type": "integer"
+                },
+                "retry_delay_ms": {
+                    "type": "integer"
+                },
+                "type": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationType"
+                }
+            }
+        },
+        "torchizm_event-driven-notification-system_internal_models.CreateNotificationInput": {
+            "type": "object",
+            "required": [
+                "body",
+                "channels",
+                "subject",
+                "type"
+            ],
+            "properties": {
+                "batch_id": {
+                    "type": "string"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "channels": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannelInput"
+                    }
+                },
+                "max_retries": {
+                    "type": "integer"
+                },
+                "metadata": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB"
+                },
+                "priority": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationPriority"
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationType"
+                }
+            }
+        },
+        "torchizm_event-driven-notification-system_internal_models.JSONB": {
+            "type": "object",
+            "additionalProperties": true
+        },
+        "torchizm_event-driven-notification-system_internal_models.Notification": {
+            "type": "object",
+            "properties": {
+                "batch_id": {
+                    "type": "string"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "channels": {
+                    "description": "Loaded from junction table",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationChannel"
+                    }
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "external_id": {
+                    "type": "string"
+                },
+                "failed_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "max_retries": {
+                    "type": "integer"
+                },
+                "metadata": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB"
+                },
+                "priority": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationPriority"
+                },
+                "retry_count": {
+                    "type": "integer"
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "sent_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationStatus"
+                },
+                "subject": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationType"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "torchizm_event-driven-notification-system_internal_models.NotificationChannel": {
+            "type": "object",
+            "properties": {
+                "config": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "is_default": {
+                    "type": "boolean"
+                },
+                "max_retries": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "priority": {
+                    "type": "integer"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "rate_limit_per_min": {
+                    "type": "integer"
+                },
+                "rate_limit_per_sec": {
+                    "description": "Max messages per second (token bucket)",
+                    "type": "integer"
+                },
+                "retry_delay_ms": {
+                    "type": "integer"
+                },
+                "type": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationType"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "torchizm_event-driven-notification-system_internal_models.NotificationChannelInput": {
+            "type": "object",
+            "required": [
+                "channel_id",
+                "recipients"
+            ],
+            "properties": {
+                "channel_id": {
+                    "type": "string"
+                },
+                "recipients": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB"
+                }
+            }
+        },
+        "torchizm_event-driven-notification-system_internal_models.NotificationPriority": {
+            "type": "string",
+            "enum": [
+                "low",
+                "normal",
+                "high",
+                "critical"
+            ],
+            "x-enum-varnames": [
+                "NotificationPriorityLow",
+                "NotificationPriorityNormal",
+                "NotificationPriorityHigh",
+                "NotificationPriorityCritical"
+            ]
+        },
+        "torchizm_event-driven-notification-system_internal_models.NotificationStatus": {
+            "type": "string",
+            "enum": [
+                "pending",
+                "queued",
+                "processing",
+                "sending",
+                "sent",
+                "partially_sent",
+                "failed",
+                "retrying",
+                "canceled"
+            ],
+            "x-enum-varnames": [
+                "NotificationStatusPending",
+                "NotificationStatusQueued",
+                "NotificationStatusProcessing",
+                "NotificationStatusSending",
+                "NotificationStatusSent",
+                "NotificationStatusPartiallySent",
+                "NotificationStatusFailed",
+                "NotificationStatusRetrying",
+                "NotificationStatusCanceled"
+            ]
+        },
+        "torchizm_event-driven-notification-system_internal_models.NotificationType": {
+            "type": "string",
+            "enum": [
+                "email",
+                "sms",
+                "push",
+                "webhook"
+            ],
+            "x-enum-varnames": [
+                "NotificationTypeEmail",
+                "NotificationTypeSMS",
+                "NotificationTypePush",
+                "NotificationTypeWebhook"
+            ]
+        },
+        "torchizm_event-driven-notification-system_internal_models.UpdateNotificationChannelInput": {
+            "type": "object",
+            "properties": {
+                "config": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.JSONB"
+                },
+                "is_active": {
+                    "type": "boolean"
+                },
+                "is_default": {
+                    "type": "boolean"
+                },
+                "max_retries": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "priority": {
+                    "type": "integer"
+                },
+                "provider": {
+                    "type": "string"
+                },
+                "rate_limit_per_min": {
+                    "type": "integer"
+                },
+                "rate_limit_per_sec": {
+                    "type": "integer"
+                },
+                "retry_delay_ms": {
+                    "type": "integer"
+                },
+                "type": {
+                    "$ref": "#/definitions/torchizm_event-driven-notification-system_internal_models.NotificationType"
+                }
+            }
+        },
+        "torchizm_event-driven-notification-system_internal_services.Metrics": {
+            "type": "object",
+            "properties": {
+                "average_latency_ms": {
+                    "type": "number"
+                },
+                "last_hour_rate": {
+                    "type": "number"
+                },
+                "last_minute_rate": {
+                    "type": "number"
+                },
+                "queue_depth": {
+                    "type": "integer"
+                },
+                "success_rate": {
+                    "type": "number"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "total_created": {
+                    "type": "integer"
+                },
+                "total_failed": {
+                    "type": "integer"
+                },
+                "total_sent": {
+                    "type": "integer"
+                }
+            }
+        }
+    }
+}
